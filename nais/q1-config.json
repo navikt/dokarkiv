@@ -616,6 +616,26 @@
       "app": "tiltak-tilsagnsbrev",
       "namespace": "arbeidsgiver",
       "cluster": "dev-fss"
+    },
+    {
+      "app": "forsikringer-melding-mottak",
+      "namespace": "forsikringer",
+      "cluster": "dev-gcp"
+    },
+    {
+      "app": "forsikringer-brevutsending",
+      "namespace": "forsikringer",
+      "cluster": "dev-gcp"
+    },
+    {
+      "app": "forsikringer-saksbehandling-backend",
+      "namespace": "forsikringer",
+      "cluster": "dev-gcp"
+    },
+    {
+      "app": "forsikringer-sikkerhetsnett",
+      "namespace": "forsikringer",
+      "cluster": "dev-gcp"
     }
   ]
 }
