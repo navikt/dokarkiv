@@ -35,10 +35,12 @@ import org.springframework.boot.data.ldap.test.autoconfigure.AutoConfigureDataLd
 import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
 import org.springframework.boot.jpa.test.autoconfigure.AutoConfigureTestEntityManager;
 import org.springframework.boot.resttestclient.TestRestTemplate;
+import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
 import org.springframework.test.context.transaction.TestTransaction;
+import org.springframework.test.web.servlet.client.RestTestClient;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -60,12 +62,12 @@ import static no.nav.dokarkiv.core.aksjonslogg.AksjonsLoggService.AKSJONS_LOGG_H
 import static no.nav.dokarkiv.core.aksjonslogg.AksjonsLoggService.AKSJONS_LOGG_MELDING_HEADER;
 import static no.nav.dokarkiv.core.aksjonslogg.AksjonsLoggService.AKSJONS_LOGG_UTFOERT_AV_HEADER;
 import static no.nav.dokarkiv.core.security.SporingHandlerInterceptor.ISSUER_AZUREV2;
-import static no.nav.dokarkiv.core.util.TestdataFactory.OPPRETTET_KILDE_NAVN;
-import static no.nav.dokarkiv.core.util.TestdataFactory.generateInnsynWithDescription;
 import static no.nav.dokarkiv.core.util.TestDataUtils.AKSJON_BRUKER;
 import static no.nav.dokarkiv.core.util.TestDataUtils.AKSJON_HJEMMEL;
 import static no.nav.dokarkiv.core.util.TestDataUtils.AKSJON_MELDING;
 import static no.nav.dokarkiv.core.util.TestDataUtils.AKSJON_UTFOERT_AV;
+import static no.nav.dokarkiv.core.util.TestdataFactory.OPPRETTET_KILDE_NAVN;
+import static no.nav.dokarkiv.core.util.TestdataFactory.generateInnsynWithDescription;
 import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
 import static org.springframework.http.HttpStatus.OK;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
@@ -78,6 +80,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 @AutoConfigureCache
 @AutoConfigureDataLdap
 @AutoConfigureTestRestTemplate
+@AutoConfigureRestTestClient
 @Transactional
 @EnableMockOAuth2Server
 public abstract class AbstractRestIT {
@@ -140,6 +143,8 @@ public abstract class AbstractRestIT {
 	private MockOAuth2Server server;
 	@Autowired
 	protected JsonMapper mapper;
+	@Autowired
+	protected RestTestClient restTestClient;
 
 	@BeforeAll
 	public static void setupRequestContext() {
