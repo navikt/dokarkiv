@@ -73,7 +73,7 @@ import static org.springframework.http.MediaType.APPLICATION_JSON;
 
 class HentJournalsakinfoV1IT extends AbstractHentjournalsakinfoItest {
 
-	private static final String FINNJOURNALPOSTER_PATH = "/hentjournalsakinfo/v1/finnjournalposter";
+	private static final String FINNJOURNALPOSTER_PATH = "/rest/internal/safintern/hentjournalsakinfo/finnjournalposter";
 
 	private static final Integer ANTALL_RETUR = 3;
 	private static final String API_PSAK_ID = "90909090";

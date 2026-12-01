@@ -51,8 +51,7 @@ public class RestWebMvcConfig implements WebMvcConfigurer {
 				.addPathPatterns("/rest/**", "/hentjournalsakinfo/**");
 
 		registry.addInterceptor(basicAuthReadAccessRestInterceptor)
-				.addPathPatterns("/hentjournalsakinfo/**")
-				.excludePathPatterns("/hentjournalsakinfo/v1/**");
+				.addPathPatterns("/hentjournalsakinfo/**");
 
 		registry.addInterceptor(new SporingHandlerInterceptor(tokenValidationContextHolder, multiIssuerConfiguration, meterRegistry, azureAdGraphService))
 				.addPathPatterns("/rest/**");

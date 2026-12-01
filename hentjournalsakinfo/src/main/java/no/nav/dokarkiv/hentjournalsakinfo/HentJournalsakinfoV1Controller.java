@@ -21,7 +21,7 @@ import static no.nav.dokarkiv.hentjournalsakinfo.HentJournalsakinfoV1Controller.
 @Slf4j
 @Validated
 @RestController
-@RequestMapping("/hentjournalsakinfo/v1")
+@RequestMapping("/rest/internal/safintern")
 @ProtectedWithClaims(issuer = ISSUER_AZUREV2, claimMap = {"roles=" + ROLE_CLAIM_TILGANG})
 public class HentJournalsakinfoV1Controller {
 
@@ -34,7 +34,7 @@ public class HentJournalsakinfoV1Controller {
 	}
 
 	@Transactional(readOnly = true)
-	@PostMapping(value = "/finnjournalposter")
+	@PostMapping(value = "/hentjournalsakinfo/finnjournalposter")
 	public FinnJournalposterResponseTo finnJournalposter(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo) {
 		List<String> gsakSakIds = finnJournalposterRequestTo.getGsakSakIds();
 		List<String> psakSakIds = finnJournalposterRequestTo.getPsakSakIds();
