@@ -791,6 +791,11 @@
       "cluster": "prod-gcp"
     },
     {
+      "app": "tisju",
+      "namespace": "tisju",
+      "cluster": "prod-gcp"
+    },
+    {
       "app": "tilbakekreving-backend",
       "namespace": "tilbake",
       "cluster": "prod-gcp"
