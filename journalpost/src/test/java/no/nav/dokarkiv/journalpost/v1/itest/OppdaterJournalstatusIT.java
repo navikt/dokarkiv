@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.test.context.transaction.TestTransaction;
 
 import java.util.stream.Stream;
@@ -58,7 +59,8 @@ public class OppdaterJournalstatusIT extends AbstractJournalpostIT {
 		return Stream.of(
 				Arguments.of(JournalStatusCode.U, "MOTTATT", JournalStatusCode.M, AksjonsTypeCode.TILBAKE_TIL_MOTTATT),
 				Arguments.of(JournalStatusCode.M, "UKJENT_BRUKER", JournalStatusCode.UB, AksjonsTypeCode.UKJENT_BRUKER),
-				Arguments.of(JournalStatusCode.M, "UTGAAR", JournalStatusCode.U, AksjonsTypeCode.UTGAAR)
+				Arguments.of(JournalStatusCode.M, "UTGAAR", JournalStatusCode.U, AksjonsTypeCode.UTGAAR),
+				Arguments.of(JournalStatusCode.J, "UTGAAR", JournalStatusCode.U, AksjonsTypeCode.UTGAAR)
 		);
 	}
 
@@ -88,7 +90,7 @@ public class OppdaterJournalstatusIT extends AbstractJournalpostIT {
 
 	@Test
 	void denyOppdaterJournalstatusForJournalpostWithInvalidStatus() {
-		Journalpost journalpost = buildAndCommit(createJournalpost(null, JournalpostTypeCode.I, JournalStatusCode.J));
+		Journalpost journalpost = buildAndCommit(createJournalpost(null, JournalpostTypeCode.I, JournalStatusCode.A));
 
 		restTestClient.patch()
 				.uri(apiJournalpostPath(journalpost.getJournalpostId() + OPPDATER_JOURNALSTATUS))
@@ -96,7 +98,21 @@ public class OppdaterJournalstatusIT extends AbstractJournalpostIT {
 				.body(new OppdaterJournalstatusRequest("UKJENT_BRUKER"))
 				.exchange()
 				.expectStatus().isBadRequest()
-				.expectBody(String.class).value(body -> assertThat(body).contains("Journalpost har ikke en av gyldige statuser [M, U, MO, UB]"));
+				.expectBody(String.class).value(body -> assertThat(body).contains("Journalpost har ikke en av gyldige statuser [J, M, U, MO, UB]"));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"UKJENT_BRUKER", "MOTTATT"})
+	void denyOppdaterJournalstatusFromJournalfoertToNotUtgaar(String statusEndresTil) {
+		Journalpost journalpost = buildAndCommit(createJournalpost(null, JournalpostTypeCode.I, JournalStatusCode.J));
+
+		restTestClient.patch()
+				.uri(apiJournalpostPath(journalpost.getJournalpostId() + OPPDATER_JOURNALSTATUS))
+				.headers(headers -> headers.addAll(createHeadersWithOboToken(AZP_NAME_GOSYS, MS_USER_ID_WITHOUT_GROUP_ACCESS, joarkVedlikeholdGruppeId)))
+				.body(new OppdaterJournalstatusRequest(statusEndresTil))
+				.exchange()
+				.expectStatus().isBadRequest()
+				.expectBody(String.class).value(body -> assertThat(body).contains("Journalpost har status J og kan kun endres til UTGAAR"));
 	}
 
 	@Test
