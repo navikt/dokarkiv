@@ -38,7 +38,7 @@ public class OppdaterJournalstatusService {
 		Journalpost journalpost = journalpostRepository.findById(journalpostId)
 				.orElseThrow(() -> new JournalpostIkkeFunnetException(format("Kunne ikke finne journalpost med journalpostId=%s i joark", journalpostId)));
 
-		validateOppdaterJournalstatus(journalpost);
+		validateOppdaterJournalstatus(journalpost, newStatus);
 
 		ChangeTracker changeTracker = journalpostUpdater.changeJournalstatus(journalpost, newStatus);
 		if (!changeTracker.getChanges().isEmpty()) {
