@@ -30,6 +30,7 @@ import java.util.stream.IntStream;
 
 import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static org.springframework.http.HttpHeaders.CONTENT_LENGTH;
 import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
 
 /// Laster opp dokumentfiler til dokarkivmellomlager i Google Cloud Storage.
@@ -90,7 +91,7 @@ public class DokarkivMellomlagerBucketStorage implements BucketStorageOperations
 					Storage.SignUrlOption.withContentType(),
 					Storage.SignUrlOption.withExtHeaders(Map.of(
 							"x-goog-hash", "crc32c=" + crc32cBase64,
-							CONTENT_TYPE, String.valueOf(antallBytes))));
+							CONTENT_LENGTH, String.valueOf(antallBytes))));
 			return new SignertOpplasting(url.toURI());
 		} catch (RuntimeException | java.net.URISyntaxException e) {
 			throw new DokarkivTechnicalException(String.format("Feilet ved generering av signert opplastings-URL for objectName=%s", objectName), e);
