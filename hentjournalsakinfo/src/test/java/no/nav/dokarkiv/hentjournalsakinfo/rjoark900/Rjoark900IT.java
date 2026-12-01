@@ -26,12 +26,7 @@ import no.nav.dokarkiv.hentjournalsakinfo.dto.JournalpostDto;
 import no.nav.dokarkiv.hentjournalsakinfo.dto.LogiskVedleggDto;
 import no.nav.dokarkiv.hentjournalsakinfo.dto.VariantDto;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpMethod;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.transaction.TestTransaction;
-import org.springframework.web.client.HttpClientErrorException;
 
 import static no.nav.dokarkiv.core.domain.codes.InnsynCode.BRUK_STANDARDREGLER;
 import static no.nav.dokarkiv.core.domain.codes.SakStatusCode.AAPEN;
@@ -341,12 +336,15 @@ public class Rjoark900IT extends AbstractHentjournalsakinfoItest {
 	}
 
 	private FinnJournalposterResponseTo finnJournalposterRest(FinnJournalposterRequestTo finnJournalposterRequestTo) {
-		HttpEntity<FinnJournalposterRequestTo> requestEntity = new HttpEntity<>(finnJournalposterRequestTo, createDefaultHeaders());
-		ResponseEntity<Object> exchange = restTemplate.exchange(FINNJOURNALPOSTER_STATUS, HttpMethod.POST, requestEntity, Object.class);
-		if (exchange.getStatusCode() == HttpStatus.OK) {
-			return jsonMapper.convertValue(exchange.getBody(), FinnJournalposterResponseTo.class);
-		} else {
-			throw new HttpClientErrorException(exchange.getStatusCode());
-		}
+		FinnJournalposterResponseTo response = restTestClient.post()
+				.uri(FINNJOURNALPOSTER_STATUS)
+				.headers(headers -> headers.addAll(createDefaultHeaders()))
+				.body(finnJournalposterRequestTo)
+				.exchange()
+				.expectStatus().isOk()
+				.expectBody(FinnJournalposterResponseTo.class)
+				.returnResult().getResponseBody();
+		assertNotNull(response);
+		return response;
 	}
 }

@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import static no.nav.dokarkiv.hentjournalsakinfo.HentJournalsakinfoV1Controller.getFinnJournalposterResponseTo;
 
 @Slf4j
 @Unprotected
@@ -29,18 +29,7 @@ public class HentJournalsakinfoController {
 
 	@Transactional(readOnly = true)
 	@PostMapping(value = "/finnjournalposter")
-		public FinnJournalposterResponseTo finnJournalposter(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo) {
-
-		List<String> gsakSakIds = finnJournalposterRequestTo.getGsakSakIds();
-		List<String> psakSakIds = finnJournalposterRequestTo.getPsakSakIds();
-		log.info("rjoark900 finner journalposter med antall_gsak_ids={}, antall_psak_ids={}, request={}.",
-				gsakSakIds == null ? 0 : gsakSakIds.size(),
-				psakSakIds == null ? 0 : psakSakIds.size(),
-				finnJournalposterRequestTo);
-
-		FinnJournalposterResponseTo finnJournalposterResponseTo = finnJournalposterService.finnJournalposter(finnJournalposterRequestTo);
-		log.info("rjoark900 fant og returnerer {} journalposter med request={}.", finnJournalposterResponseTo.getTilgangJournalposter().size(), finnJournalposterRequestTo);
-
-		return finnJournalposterResponseTo;
+	public FinnJournalposterResponseTo finnJournalposter(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo) {
+		return getFinnJournalposterResponseTo(finnJournalposterRequestTo, log, finnJournalposterService);
 	}
 }
