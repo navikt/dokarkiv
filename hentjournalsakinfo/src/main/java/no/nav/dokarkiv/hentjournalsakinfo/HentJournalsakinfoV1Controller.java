@@ -36,10 +36,6 @@ public class HentJournalsakinfoV1Controller {
 	@Transactional(readOnly = true)
 	@PostMapping(value = "/finnjournalposter")
 	public FinnJournalposterResponseTo finnJournalposter(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo) {
-		return getFinnJournalposterResponseTo(finnJournalposterRequestTo, log, finnJournalposterService);
-	}
-
-	public static FinnJournalposterResponseTo getFinnJournalposterResponseTo(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo, Logger log, FinnJournalposterService finnJournalposterService) {
 		List<String> gsakSakIds = finnJournalposterRequestTo.getGsakSakIds();
 		List<String> psakSakIds = finnJournalposterRequestTo.getPsakSakIds();
 		log.info("rjoark900 finner journalposter med antall_gsak_ids={}, antall_psak_ids={}, request={}.",
