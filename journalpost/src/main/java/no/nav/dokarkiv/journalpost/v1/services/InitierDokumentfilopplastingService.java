@@ -3,6 +3,7 @@ package no.nav.dokarkiv.journalpost.v1.services;
 import com.github.f4b6a3.uuid.UuidCreator;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.domain.entities.DokumentFilOpplasting;
+import no.nav.dokarkiv.core.exceptions.DokarkivTechnicalException;
 import no.nav.dokarkiv.core.exceptions.DokumentFilAnnenTilstandException;
 import no.nav.dokarkiv.core.exceptions.DokumentFilUliktInnholdException;
 import no.nav.dokarkiv.core.exceptions.InitierDokumentfilAnnenTjenesteException;
@@ -12,6 +13,7 @@ import no.nav.dokarkiv.core.storage.SignertOpplasting;
 import no.nav.dokarkiv.journalpost.v1.validators.InitierDokumentfilopplastingValidator;
 import org.jspecify.annotations.NonNull;
 import org.slf4j.MDC;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,20 +56,24 @@ public class InitierDokumentfilopplastingService {
 			return fra(TEKNISK_RETRY, eksisterende);
 		}
 
-		UUID dokumentFilId = UuidCreator.getTimeOrderedEpoch();
-		LocalDateTime utloeper = LocalDateTime.now(clock)
-				.plusSeconds(OPPLASTING_LEVETID_SEKUNDER)
-				.truncatedTo(MILLIS);
-		String opplastingUrl = opprettSignertOpplasting(request, dokumentFilId).url().toString();
-		DokumentFilOpplasting dokumentFilOpplasting = dokumentFilOpplastingRepository.persistAndFlush(opprettNyOpplasting(request, dokumentFilId, utloeper, opplastingUrl));
-		return fra(SIGNERT_URL_PRODUSERT, dokumentFilOpplasting);
+		UUID dokumentfilId = UuidCreator.getTimeOrderedEpoch();
+		try {
+			LocalDateTime utloeper = LocalDateTime.now(clock)
+					.plusSeconds(OPPLASTING_LEVETID_SEKUNDER)
+					.truncatedTo(MILLIS);
+			String opplastingUrl = opprettSignertOpplasting(request, dokumentfilId).url().toString();
+			DokumentFilOpplasting dokumentFilOpplasting = dokumentFilOpplastingRepository.persistAndFlush(opprettNyOpplasting(request, dokumentfilId, utloeper, opplastingUrl));
+			return fra(SIGNERT_URL_PRODUSERT, dokumentFilOpplasting);
+		} catch (DataIntegrityViolationException e) {
+			throw new DokarkivTechnicalException(format("dokumentfilId=%s er tatt av en annen opplasting", dokumentfilId), e);
+		}
 	}
 
 	private static @NonNull DokumentFilOpplasting opprettNyOpplasting(InitierDokumentfilopplastingValidator.ValidertInitierDokumentfilopplastingRequest request,
-																	  UUID dokumentFilId,
+																	  UUID dokumentfilId,
 																	  LocalDateTime utloeper,
 																	  String opplastingUrl) {
-		return new DokumentFilOpplasting(dokumentFilId,
+		return new DokumentFilOpplasting(dokumentfilId,
 				request.idempotencyKey(),
 				request.mediaType(),
 				request.crc32c().crc32c(),
@@ -78,9 +84,9 @@ public class InitierDokumentfilopplastingService {
 	}
 
 	private SignertOpplasting opprettSignertOpplasting(InitierDokumentfilopplastingValidator.ValidertInitierDokumentfilopplastingRequest request,
-													   UUID dokumentFilId) {
+													   UUID dokumentfilId) {
 		return dokarkivMellomlagerBucketStorage.signertOpplasting(
-				dokumentFilId.toString(),
+				dokumentfilId.toString(),
 				request.mediaType(),
 				request.crc32c().base64(),
 				request.stoerrelse(),

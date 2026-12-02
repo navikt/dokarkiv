@@ -40,8 +40,8 @@ public final class InitierDokumentfilopplastingValidator {
 		validateContentType(mediaType);
 	}
 
-	private static void validateStoerrelse(Long stoerrelse) {
-		if (stoerrelse == null || stoerrelse <= 0) {
+	private static void validateStoerrelse(long stoerrelse) {
+		if (stoerrelse <= 0) {
 			throw new InputValideringFeiletException(format("stoerrelse må være et positivt heltall. Mottatt stoerrelse=%s", stoerrelse));
 		}
 	}
