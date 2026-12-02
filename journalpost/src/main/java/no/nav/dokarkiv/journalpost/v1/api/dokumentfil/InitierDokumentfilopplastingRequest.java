@@ -4,7 +4,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 
 import static io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED;
 
-@Schema(description = "Metadata for initiering av direkte opplasting av en dokumentFil til objektlager")
+@Schema(description = "Metadata for initiering av en dokumentfil, for å laste opp direkte til objektlager")
 public record InitierDokumentfilopplastingRequest(
 		@Schema(description = "Mediatype for dokumentet", example = "application/pdf", requiredMode = REQUIRED)
 		String mediaType,

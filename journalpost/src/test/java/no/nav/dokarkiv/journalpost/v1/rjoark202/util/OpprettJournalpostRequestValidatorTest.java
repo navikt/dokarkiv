@@ -1147,7 +1147,7 @@ public class OpprettJournalpostRequestValidatorTest {
 						.dokumentvarianter(List.of(
 								DokumentVariant.builder()
 										.filtype(FILTYPE_PDF)
-										.dokumentFilId(null)
+										.dokumentfilId(null)
 										.fysiskDokument(null)
 										.variantformat(VARIANTFORMAT_ARKIV)
 										.build()))
@@ -1156,7 +1156,7 @@ public class OpprettJournalpostRequestValidatorTest {
 
 		assertThatExceptionOfType(InputValideringFeiletException.class)
 				.isThrownBy(() -> validator.validateRequest(opprettJournalpostRequest, FORSOEKFERDIGSTILL))
-				.withMessageContaining("dokumenter[0].dokumentvarianter[].dokumentFilId eller dokumenter[0].dokumentvarianter[].fysiskDokument må være satt");
+				.withMessageContaining("dokumenter[0].dokumentvarianter[].dokumentfilId eller dokumenter[0].dokumentvarianter[].fysiskDokument må være satt");
 	}
 
 	@Test

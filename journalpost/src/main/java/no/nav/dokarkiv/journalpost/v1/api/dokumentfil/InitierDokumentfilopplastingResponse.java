@@ -23,7 +23,7 @@ public record InitierDokumentfilopplastingResponse(
 		@Schema(description = "Størrelse på dokumentet i antall bytes", example = "48867924")
 		long stoerrelse,
 		@Schema(description = "Tilstand for dokumentopplastingen", example = "UNDER_OPPLASTING")
-		DokumentFilTilstand tilstand,
+		DokumentfilTilstand tilstand,
 		@Schema(description = "Opprettelsestid i Europe/Oslo", example = "2026-11-03T15:20:00.000")
 		LocalDateTime datoOpprettet,
 		@Schema(description = "Siste endringstid i Europe/Oslo", example = "2026-11-03T15:20:00.000")

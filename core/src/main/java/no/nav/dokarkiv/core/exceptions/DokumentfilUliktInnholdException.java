@@ -4,9 +4,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 @ResponseStatus(HttpStatus.UNPROCESSABLE_CONTENT)
-public class DokumentFilUliktInnholdException extends DokarkivFunctionalException {
+public class DokumentfilUliktInnholdException extends DokarkivFunctionalException {
 
-	public DokumentFilUliktInnholdException(String message) {
+	public DokumentfilUliktInnholdException(String message) {
 		super(message);
 	}
 }

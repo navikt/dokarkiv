@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.MDCConstants;
 import no.nav.dokarkiv.core.domain.codes.JournalStatusCode;
-import no.nav.dokarkiv.core.exceptions.DokumentFilAlleredeBruktException;
+import no.nav.dokarkiv.core.exceptions.DokumentfilAlleredeBruktException;
 import no.nav.dokarkiv.core.exceptions.DokumentInfoIkkeFunnetException;
 import no.nav.dokarkiv.core.exceptions.DokumentUnderRedigeringException;
 import no.nav.dokarkiv.core.exceptions.DuplikatVedleggException;
@@ -310,7 +310,7 @@ public class ArkiverOgJournalfoerRestController {
 			}
 		} catch (InputValideringFeiletException | InvalidPdfException | UgyldigInputException e) {
 			throw new ResponseStatusException(BAD_REQUEST, format("Kunne ikke opprette journalpost. %s", e.getMessage()));
-		} catch(DokumentFilAlleredeBruktException e) {
+		} catch(DokumentfilAlleredeBruktException e) {
 			throw new ResponseStatusException(UNPROCESSABLE_CONTENT, format("Kunne ikke opprette journalpost. %s", e.getMessage()));
 		}
 	}

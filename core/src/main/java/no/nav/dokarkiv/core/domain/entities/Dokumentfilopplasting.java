@@ -10,7 +10,7 @@ import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand;
+import no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
@@ -20,21 +20,21 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.UUID;
 
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.ARKIVERES;
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.ARKIVERT;
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.UNDER_OPPLASTING;
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.LASTET_OPP;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.ARKIVERES;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.ARKIVERT;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.UNDER_OPPLASTING;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.LASTET_OPP;
 
 @Entity
 @Getter
 @NoArgsConstructor
 @Table(name = "T_DOKUMENT_FIL_OPPLASTING")
-public class DokumentFilOpplasting {
+public class Dokumentfilopplasting {
 
 	@Id
 	@Column(name = "dokument_fil_id", nullable = false, length = 128)
 	@JdbcTypeCode(SqlTypes.CHAR)
-	private UUID dokumentFilId;
+	private UUID dokumentfilId;
 
 	@Column(name = "ekstern_dokument_referanse_id", nullable = false, length = 512)
 	private String eksternDokumentReferanseId;
@@ -51,7 +51,7 @@ public class DokumentFilOpplasting {
 	@Setter
 	@Enumerated(EnumType.STRING)
 	@Column(name = "tilstand", nullable = false, length = 128)
-	private DokumentFilOpplastingTilstand tilstand;
+	private DokumentfilopplastingTilstand tilstand;
 
 	@Column(name = "opprettet_kilde_navn", nullable = false, length = 512)
 	private String opprettetKildeNavn;
@@ -75,7 +75,7 @@ public class DokumentFilOpplasting {
 
 	@Version
 	@Column(name = "versjon", nullable = false)
-	private int versjon;
+	private Long versjon;
 
 	@Column(name = "antall_bytes")
 	private Long antallBytes;
@@ -89,16 +89,16 @@ public class DokumentFilOpplasting {
 	@Column(name = "forsok", nullable = false)
 	private int forsok;
 
-	public DokumentFilOpplasting(UUID dokumentFilId,
+	public Dokumentfilopplasting(UUID dokumentfilId,
 								 String eksternDokumentReferanseId,
 								 String mediaType,
 								 byte[] crc32cSjekksum,
 								 String opprettetKildeNavn,
 								 LocalDateTime datoKlientLease) {
-		this(dokumentFilId, eksternDokumentReferanseId, mediaType, crc32cSjekksum, opprettetKildeNavn, datoKlientLease, null, null);
+		this(dokumentfilId, eksternDokumentReferanseId, mediaType, crc32cSjekksum, opprettetKildeNavn, datoKlientLease, null, null);
 	}
 
-	public DokumentFilOpplasting(UUID dokumentFilId,
+	public Dokumentfilopplasting(UUID dokumentfilId,
 								 String eksternDokumentReferanseId,
 								 String mediaType,
 								 byte[] crc32cSjekksum,
@@ -106,7 +106,7 @@ public class DokumentFilOpplasting {
 								 LocalDateTime datoKlientLease,
 								 String opplastingUrl,
 								 Long antallBytes) {
-		this.dokumentFilId = dokumentFilId;
+		this.dokumentfilId = dokumentfilId;
 		this.eksternDokumentReferanseId = eksternDokumentReferanseId;
 		this.mediaType = mediaType;
 		this.crc32cSjekksum = crc32cSjekksum;
@@ -130,7 +130,7 @@ public class DokumentFilOpplasting {
 
 	public void markerArkiveres(String endretKildeNavn) {
 		if (!erLastetOpp()) {
-			throw new IllegalStateException(String.format("dokumentFilId=%s kan ikke arkiveres med tilstand=%s", dokumentFilId, tilstand));
+			throw new IllegalStateException(String.format("dokumentfilId=%s kan ikke arkiveres med tilstand=%s", dokumentfilId, tilstand));
 		}
 		this.tilstand = ARKIVERES;
 		this.endretKildeNavn = endretKildeNavn;

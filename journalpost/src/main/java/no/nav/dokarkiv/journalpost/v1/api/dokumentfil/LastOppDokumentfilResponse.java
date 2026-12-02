@@ -5,7 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import no.nav.dokarkiv.journalpost.v1.services.LastOppDokumentFilResult;
+import no.nav.dokarkiv.journalpost.v1.services.LastOppDokumentfilResult;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -17,10 +17,10 @@ import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-public class DokumentFilResponse {
+public class LastOppDokumentfilResponse {
 
-	@Schema(description = "UUID v7 for den opplastede dokumentFilen", example = "01a086a4-7cfa-7f7f-a19a-1339a4028587", requiredMode = REQUIRED)
-	private UUID dokumentFilId;
+	@Schema(description = "UUID v7 for den opplastede dokumentfilen", example = "01a086a4-7cfa-7f7f-a19a-1339a4028587", requiredMode = REQUIRED)
+	private UUID dokumentfilId;
 
 	@Schema(description = "Idempotency-Key fra header", example = "41ff35f0-dae9-41f8-80b0-4137592c16ca", requiredMode = REQUIRED)
 	private String eksternDokumentReferanseId;
@@ -38,7 +38,7 @@ public class DokumentFilResponse {
 	private long stoerrelse;
 
 	@Schema(description = "Hvilken tilstand dokumentopplastingen har", example = "LASTET_OPP", requiredMode = REQUIRED)
-	private DokumentFilTilstand tilstand;
+	private DokumentfilTilstand tilstand;
 
 	@Schema(description = "Dato for oppretting. Lokaltid Europe/Oslo", example = "2026-09-25T10:58:53.470", requiredMode = REQUIRED)
 	private LocalDateTime datoOpprettet;
@@ -46,9 +46,9 @@ public class DokumentFilResponse {
 	@Schema(description = "Dato for siste endring. Lokaltid Europe/Oslo", example = "2026-09-25T10:59:53.470", requiredMode = REQUIRED)
 	private LocalDateTime datoSistEndret;
 
-	public static DokumentFilResponse fra(LastOppDokumentFilResult lastOppDokumentFilResult) {
-		return DokumentFilResponse.builder()
-				.dokumentFilId(lastOppDokumentFilResult.dokumentFilId())
+	public static LastOppDokumentfilResponse fra(LastOppDokumentfilResult lastOppDokumentFilResult) {
+		return LastOppDokumentfilResponse.builder()
+				.dokumentfilId(lastOppDokumentFilResult.dokumentfilId())
 				.eksternDokumentReferanseId(lastOppDokumentFilResult.eksternDokumentReferanseId())
 				.mediaType(lastOppDokumentFilResult.mediaType())
 				.sha256(lastOppDokumentFilResult.sha256())

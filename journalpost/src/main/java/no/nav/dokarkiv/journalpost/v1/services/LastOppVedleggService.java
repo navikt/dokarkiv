@@ -34,14 +34,14 @@ import static no.nav.dokarkiv.journalpost.v1.validators.LastOppVedleggValidator.
 public class LastOppVedleggService {
 
 	private final JournalpostRepository journalpostRepository;
-	private final DokumentFilRepository dokumentFilRepository;
+	private final DokumentFilRepository dokumentfilRepository;
 	private final AksjonsLoggService aksjonsLoggService;
 
 	public LastOppVedleggService(JournalpostRepository journalpostRepository,
-								 DokumentFilRepository dokumentFilRepository,
+								 DokumentFilRepository dokumentfilRepository,
 								 AksjonsLoggService aksjonsLoggService) {
 		this.journalpostRepository = journalpostRepository;
-		this.dokumentFilRepository = dokumentFilRepository;
+		this.dokumentfilRepository = dokumentfilRepository;
 		this.aksjonsLoggService = aksjonsLoggService;
 	}
 
@@ -59,11 +59,11 @@ public class LastOppVedleggService {
 
 		journalpost.addJournalpostDokumentInfoRelasjon(journalpostDokumentInfoRelasjon);
 
-		var dokumentFilListe = dokumentInfo.getFildetaljerListe().stream()
+		var dokumentfilListe = dokumentInfo.getFildetaljerListe().stream()
 				.map(FilDetaljer::createDokumentFil)
 				.toList();
 
-		dokumentFilRepository.persistAll(dokumentFilListe);
+		dokumentfilRepository.persistAll(dokumentfilListe);
 		journalpostRepository.persist(journalpost);
 
 		populerAksjonslogg(journalpost, dokumentInfo);

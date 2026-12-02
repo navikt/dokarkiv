@@ -78,7 +78,7 @@ public class MottaDokumentUtgaaendeSkanningServiceIT extends AbstractJournalpost
 		Map<String, String> tilleggsopplysninger = oppdatertJP.getTilleggsopplysninger();
 		FilDetaljer filDetaljer =
 				oppdatertJP.findHoveddokumentDokumentInfoRelasjon().getDokumentInfo().getFildetaljerListe().iterator().next();
-		DokumentFil dokumentfil = dokumentFilTestRepository.findByFilUuid(filDetaljer.getFilUuid());
+		DokumentFil dokumentFil = dokumentFilTestRepository.findByFilUuid(filDetaljer.getFilUuid());
 
 		assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
 		assertEquals(JournalStatusCode.FL, oppdatertJP.getJournalstatus());
@@ -91,7 +91,7 @@ public class MottaDokumentUtgaaendeSkanningServiceIT extends AbstractJournalpost
 		assertEquals(FilTypeCode.PDF, filDetaljer.getFiltype());
 		assertEquals(mockFilnavn, filDetaljer.getFilnavn());
 		assertEquals(VariantFormatCode.ORIGINAL, filDetaljer.getVariantFormat());
-		assertArrayEquals(mockData, dokumentfil.getFil());
+		assertArrayEquals(mockData, dokumentFil.getFil());
 		assertEquals(mockBatchnavn, filDetaljer.getBatchNavn());
 		assertEquals(mockEksternReferanse, oppdatertJP.getKanalReferanseId());
 	}

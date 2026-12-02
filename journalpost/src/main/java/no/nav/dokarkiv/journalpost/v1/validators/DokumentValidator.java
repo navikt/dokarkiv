@@ -147,19 +147,19 @@ public final class DokumentValidator {
 					prettyPrintList("eller", VARIANTFORMAT_ARKIV_GYLDIGE_FILTYPER.stream().map(FilTypeCode::name).toArray(String[]::new)),
 					dokumentVariant.getFiltype()));
 		}
-		if (dokumentVariant.getDokumentFilId() != null) {
+		if (dokumentVariant.getDokumentfilId() != null) {
 			validerDokumentFilId(dokumentIdx, dokumentVariant);
 		} else if (dokumentVariant.getFysiskDokument() != null) {
 			validerFysiskDokument(dokumentIdx, dokumentVariant, variantFormat);
 		} else {
-			throw new InputValideringFeiletException(format("%s.dokumentvarianter[].dokumentFilId eller %s.dokumentvarianter[].fysiskDokument må være satt",
+			throw new InputValideringFeiletException(format("%s.dokumentvarianter[].dokumentfilId eller %s.dokumentvarianter[].fysiskDokument må være satt",
 					dokumentnummerPrefix(dokumentIdx), dokumentnummerPrefix(dokumentIdx)));
 		}
 	}
 
 	private static void validerDokumentFilId(Integer dokumentIdx, DokumentVariant dokumentVariant) {
 		if (dokumentVariant.getFysiskDokument() != null) {
-			throw new InputValideringFeiletException(format("%s.dokumentvarianter[].fysiskDokument kan ikke være satt hvis %s.dokumentvarianter[].dokumentFilId er satt.",
+			throw new InputValideringFeiletException(format("%s.dokumentvarianter[].fysiskDokument kan ikke være satt hvis %s.dokumentvarianter[].dokumentfilId er satt.",
 					dokumentnummerPrefix(dokumentIdx), dokumentnummerPrefix(dokumentIdx)));
 		}
 	}
@@ -180,8 +180,8 @@ public final class DokumentValidator {
 					dokumentVariant.getFiltype()));
 		}
 
-		if (dokumentVariant.getDokumentFilId() != null) {
-			throw new InputValideringFeiletException(format("%s.dokumentvarianter[].dokumentFilId kan ikke være satt hvis %s.dokumentvarianter[].fysiskDokument er satt.",
+		if (dokumentVariant.getDokumentfilId() != null) {
+			throw new InputValideringFeiletException(format("%s.dokumentvarianter[].dokumentfilId kan ikke være satt hvis %s.dokumentvarianter[].fysiskDokument er satt.",
 					dokumentnummerPrefix(dokumentIdx), dokumentnummerPrefix(dokumentIdx)));
 		}
 	}

@@ -13,7 +13,7 @@ import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
 import static org.springframework.http.MediaType.APPLICATION_XML_VALUE;
 import static org.springframework.http.MediaType.TEXT_XML_VALUE;
 
-public final class LastOppDokumentFilValidator {
+public final class LastOppDokumentfilValidator {
 
 	public static final int IDEMPOTENCY_KEY_MAX_LENGTH = 512;
 	public static final Set<String> TILLATTE_CONTENT_TYPES = Set.of(APPLICATION_PDF_VALUE,
@@ -21,7 +21,7 @@ public final class LastOppDokumentFilValidator {
 			TEXT_XML_VALUE,
 			APPLICATION_JSON_VALUE);
 
-	private LastOppDokumentFilValidator() {
+	private LastOppDokumentfilValidator() {
 		// no-op
 	}
 

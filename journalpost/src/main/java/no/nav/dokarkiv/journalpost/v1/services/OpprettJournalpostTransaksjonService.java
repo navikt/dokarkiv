@@ -8,7 +8,7 @@ import no.nav.dokarkiv.core.aksjonslogg.AksjonsLoggTO;
 import no.nav.dokarkiv.core.aksjonslogg.ArkivElementEndringTO;
 import no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode;
 import no.nav.dokarkiv.core.domain.entities.DokumentFil;
-import no.nav.dokarkiv.core.domain.entities.DokumentFilOpplasting;
+import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
 import no.nav.dokarkiv.core.domain.entities.FilDetaljer;
 import no.nav.dokarkiv.core.domain.entities.Journalpost;
 import no.nav.dokarkiv.core.domain.entities.Sak;
@@ -55,7 +55,7 @@ import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementEndringTO.arkivElemen
 import static no.nav.dokarkiv.core.api.Sakstype.FAGSAK;
 import static no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode.OPPRETT;
 import static no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode.SAKSTILKNYTNING;
-import static no.nav.dokarkiv.journalpost.v1.services.OpprettJournalpostDokumentFilService.hentDokumentFilIder;
+import static no.nav.dokarkiv.journalpost.v1.services.OpprettJournalpostDokumentfilopplastingService.hentDokumentfilIder;
 import static no.nav.dokarkiv.journalpost.v1.services.OpprettJournalpostOppslagService.skalIdentifisereEllerOppretteArkivsak;
 import static no.nav.dokarkiv.journalpost.v1.util.JournalpostApiMetrics.incrementSakstypeCounter;
 import static org.apache.commons.lang3.StringUtils.isBlank;
@@ -71,33 +71,33 @@ public class OpprettJournalpostTransaksjonService {
 	private static final String APPLIKASJON_FS22 = "FS22";
 
 	private final JournalpostRepository journalpostRepository;
-	private final DokumentFilRepository dokumentFilRepository;
+	private final DokumentFilRepository dokumentfilRepository;
 	private final OpprettJournalpostApiRequestMapper opprettJournalpostApiRequestMapper;
 	private final DefaultSporingPopulator defaultSporingPopulator;
 	private final AksjonsLoggService aksjonsLoggService;
 	private final HentSakerRepository hentSakerRepository;
 	private final MeterRegistry meterRegistry;
 	private final OpprettJournalpostPDFAUtils opprettJournalpostPDFAUtils;
-	private final DokumentFilOpplastingService dokumentFilOpplastingService;
+	private final DokumentfilopplastingService dokumentfilopplastingService;
 
 	public OpprettJournalpostTransaksjonService(JournalpostRepository journalpostRepository,
-												DokumentFilRepository dokumentFilRepository,
+												DokumentFilRepository dokumentfilRepository,
 												OpprettJournalpostApiRequestMapper opprettJournalpostApiRequestMapper,
 												DefaultSporingPopulator defaultSporingPopulator,
 												AksjonsLoggService aksjonsLoggService,
 												HentSakerRepository hentSakerRepository,
 												MeterRegistry meterRegistry,
 												OpprettJournalpostPDFAUtils opprettJournalpostPDFAUtils,
-												DokumentFilOpplastingService dokumentFilOpplastingService) {
+												DokumentfilopplastingService dokumentfilopplastingService) {
 		this.journalpostRepository = journalpostRepository;
-		this.dokumentFilRepository = dokumentFilRepository;
+		this.dokumentfilRepository = dokumentfilRepository;
 		this.opprettJournalpostApiRequestMapper = opprettJournalpostApiRequestMapper;
 		this.defaultSporingPopulator = defaultSporingPopulator;
 		this.aksjonsLoggService = aksjonsLoggService;
 		this.hentSakerRepository = hentSakerRepository;
 		this.meterRegistry = meterRegistry;
 		this.opprettJournalpostPDFAUtils = opprettJournalpostPDFAUtils;
-		this.dokumentFilOpplastingService = dokumentFilOpplastingService;
+		this.dokumentfilopplastingService = dokumentfilopplastingService;
 	}
 
 	@Transactional(readOnly = true)
@@ -120,7 +120,7 @@ public class OpprettJournalpostTransaksjonService {
 		journalpost.getJournalpostDokumentInfoRelasjoner().forEach(journalpostDokumentInfoRelasjon -> journalpostDokumentInfoRelasjon.setTilknyttetAvNavn(journalpost.getOpprettetAvNavn()));
 
 		markerDokumentFilerArkiveres(request, journalpost);
-		persistDokumentFiler(journalpost);
+		persistDokumentfiler(journalpost);
 
 		journalpostRepository.persist(journalpost);
 
@@ -188,15 +188,15 @@ public class OpprettJournalpostTransaksjonService {
 	}
 
 	private void markerDokumentFilerArkiveres(OpprettJournalpostRequest request, Journalpost journalpost) {
-		List<UUID> dokumentFilIder = hentDokumentFilIder(request);
-		if (dokumentFilIder.isEmpty()) {
+		List<UUID> dokumentfilIder = hentDokumentfilIder(request);
+		if (dokumentfilIder.isEmpty()) {
 			return;
 		}
 
-		Map<String, DokumentFilOpplasting> opplastinger = dokumentFilOpplastingService.markerArkiveres(dokumentFilIder).values().stream()
-				.collect(Collectors.toMap(opplasting -> opplasting.getDokumentFilId().toString(), Function.identity()));
+		Map<String, Dokumentfilopplasting> opplastinger = dokumentfilopplastingService.markerArkiveres(dokumentfilIder).values().stream()
+				.collect(Collectors.toMap(opplasting -> opplasting.getDokumentfilId().toString(), Function.identity()));
 		journalpost.findAllFilDetaljer().forEach(filDetaljer -> {
-			DokumentFilOpplasting opplasting = opplastinger.get(filDetaljer.getFilUuid());
+			Dokumentfilopplasting opplasting = opplastinger.get(filDetaljer.getFilUuid());
 			if (opplasting != null) {
 				filDetaljer.setEksternDokumentReferanseId(opplasting.getEksternDokumentReferanseId());
 				filDetaljer.setFilstorrelse(String.valueOf(opplasting.getAntallBytes()));
@@ -205,13 +205,13 @@ public class OpprettJournalpostTransaksjonService {
 		});
 	}
 
-	/// Variant med dokumentFilId har ikke fileContent. Filen ligger i dokarkivmellomlager og skal ikke lagres som DokumentFil her.
-	private void persistDokumentFiler(Journalpost journalpost) {
-		List<DokumentFil> dokumentFilList = journalpost.findAllFilDetaljer().stream()
+	/// Variant med dokumentfilId har ikke fileContent. Filen ligger i dokarkivmellomlager og skal ikke lagres som Dokumentfil her.
+	private void persistDokumentfiler(Journalpost journalpost) {
+		List<DokumentFil> dokumentfilList = journalpost.findAllFilDetaljer().stream()
 				.filter(FilDetaljer::hasFileContent)
 				.map(FilDetaljer::createDokumentFil)
 				.toList();
-		dokumentFilRepository.persistAll(dokumentFilList);
+		dokumentfilRepository.persistAll(dokumentfilList);
 	}
 
 	private void populerAksjonsloggFromChanges(Long journalpostId, Optional<Sak> sakOptional) {

@@ -28,7 +28,7 @@ public class OpprettJournalpostServiceTest {
 	@Mock
 	private OpprettJournalpostOppslagService opprettJournalpostOppslagService;
 	@Mock
-	private OpprettJournalpostDokumentFilService opprettJournalpostDokumentFilService;
+	private OpprettJournalpostDokumentfilopplastingService opprettJournalpostDokumentFilService;
 	@InjectMocks
 	private OpprettJournalpostTransaksjonService opprettJournalpostTransaksjonService;
 

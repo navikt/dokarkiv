@@ -2,12 +2,12 @@ package no.nav.dokarkiv.journalpost.v1.services;
 
 import com.github.f4b6a3.uuid.UuidCreator;
 import lombok.extern.slf4j.Slf4j;
-import no.nav.dokarkiv.core.domain.entities.DokumentFilOpplasting;
+import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
 import no.nav.dokarkiv.core.exceptions.DokarkivTechnicalException;
-import no.nav.dokarkiv.core.exceptions.DokumentFilAnnenTilstandException;
-import no.nav.dokarkiv.core.exceptions.DokumentFilUliktInnholdException;
+import no.nav.dokarkiv.core.exceptions.DokumentfilAnnenTilstandException;
+import no.nav.dokarkiv.core.exceptions.DokumentfilUliktInnholdException;
 import no.nav.dokarkiv.core.exceptions.InitierDokumentfilAnnenTjenesteException;
-import no.nav.dokarkiv.core.repository.DokumentFilOpplastingRepository;
+import no.nav.dokarkiv.core.repository.DokumentfilopplastingRepository;
 import no.nav.dokarkiv.core.storage.BucketStorageOperations;
 import no.nav.dokarkiv.core.storage.SignertOpplasting;
 import no.nav.dokarkiv.journalpost.v1.validators.InitierDokumentfilopplastingValidator;
@@ -36,23 +36,23 @@ public class InitierDokumentfilopplastingService {
 
 	private static final long OPPLASTING_LEVETID_SEKUNDER = TimeUnit.HOURS.toSeconds(1);
 
-	private final DokumentFilOpplastingRepository dokumentFilOpplastingRepository;
+	private final DokumentfilopplastingRepository dokumentfilopplastingRepository;
 	private final BucketStorageOperations dokarkivMellomlagerBucketStorage;
 	private final Clock clock;
 
-	public InitierDokumentfilopplastingService(DokumentFilOpplastingRepository dokumentFilOpplastingRepository,
+	public InitierDokumentfilopplastingService(DokumentfilopplastingRepository dokumentfilopplastingRepository,
 											   BucketStorageOperations dokarkivMellomlagerBucketStorage,
 											   Clock clock) {
-		this.dokumentFilOpplastingRepository = dokumentFilOpplastingRepository;
+		this.dokumentfilopplastingRepository = dokumentfilopplastingRepository;
 		this.dokarkivMellomlagerBucketStorage = dokarkivMellomlagerBucketStorage;
 		this.clock = clock;
 	}
 
 	@Transactional
 	public InitierDokumentfilopplastingResult initierDokumentfilopplasting(InitierDokumentfilopplastingValidator.ValidertInitierDokumentfilopplastingRequest request) {
-		if (dokumentFilOpplastingRepository.existsByEksternDokumentReferanseId(request.idempotencyKey())) {
-			DokumentFilOpplasting eksisterende = dokumentFilOpplastingRepository.findByEksternDokumentReferanseId(request.idempotencyKey());
-			validerEksisterendeDokumentFilOpplasting(request, eksisterende);
+		if (dokumentfilopplastingRepository.existsByEksternDokumentReferanseId(request.idempotencyKey())) {
+			Dokumentfilopplasting eksisterende = dokumentfilopplastingRepository.findByEksternDokumentReferanseId(request.idempotencyKey());
+			validerEksisterendeDokumentfilopplasting(request, eksisterende);
 			return fra(TEKNISK_RETRY, eksisterende);
 		}
 
@@ -62,18 +62,18 @@ public class InitierDokumentfilopplastingService {
 					.plusSeconds(OPPLASTING_LEVETID_SEKUNDER)
 					.truncatedTo(MILLIS);
 			String opplastingUrl = opprettSignertOpplasting(request, dokumentfilId).url().toString();
-			DokumentFilOpplasting dokumentFilOpplasting = dokumentFilOpplastingRepository.persistAndFlush(opprettNyOpplasting(request, dokumentfilId, utloeper, opplastingUrl));
-			return fra(SIGNERT_URL_PRODUSERT, dokumentFilOpplasting);
+			Dokumentfilopplasting dokumentfilopplasting = dokumentfilopplastingRepository.persistAndFlush(opprettNyOpplasting(request, dokumentfilId, utloeper, opplastingUrl));
+			return fra(SIGNERT_URL_PRODUSERT, dokumentfilopplasting);
 		} catch (DataIntegrityViolationException e) {
 			throw new DokarkivTechnicalException(format("dokumentfilId=%s er tatt av en annen opplasting", dokumentfilId), e);
 		}
 	}
 
-	private static @NonNull DokumentFilOpplasting opprettNyOpplasting(InitierDokumentfilopplastingValidator.ValidertInitierDokumentfilopplastingRequest request,
+	private static @NonNull Dokumentfilopplasting opprettNyOpplasting(InitierDokumentfilopplastingValidator.ValidertInitierDokumentfilopplastingRequest request,
 																	  UUID dokumentfilId,
 																	  LocalDateTime utloeper,
 																	  String opplastingUrl) {
-		return new DokumentFilOpplasting(dokumentfilId,
+		return new Dokumentfilopplasting(dokumentfilId,
 				request.idempotencyKey(),
 				request.mediaType(),
 				request.crc32c().crc32c(),
@@ -93,17 +93,17 @@ public class InitierDokumentfilopplastingService {
 				OPPLASTING_LEVETID_SEKUNDER);
 	}
 
-	private static void validerEksisterendeDokumentFilOpplasting(
+	private static void validerEksisterendeDokumentfilopplasting(
 			InitierDokumentfilopplastingValidator.ValidertInitierDokumentfilopplastingRequest request,
-			DokumentFilOpplasting eksisterende) {
+			Dokumentfilopplasting eksisterende) {
 		if (!eksisterende.harSammeCrc32cSjekksum(request.crc32c().crc32c())) {
-			throw new DokumentFilUliktInnholdException(format(
+			throw new DokumentfilUliktInnholdException(format(
 					"Idempotency-Key=%s er allerede brukt for opplasting av et dokument med et annet innhold crc32c=%s",
 					request.idempotencyKey(),
 					Base64.getEncoder().encodeToString(eksisterende.getCrc32cSjekksum())));
 		}
 		if (!eksisterende.erUnderOpplasting()) {
-			throw new DokumentFilAnnenTilstandException(format(
+			throw new DokumentfilAnnenTilstandException(format(
 					"Idempotency-Key=%s er i en annen tilstand og kan ikke initialiseres lenger. tilstand=%s",
 					request.idempotencyKey(), eksisterende.getTilstand()));
 		}

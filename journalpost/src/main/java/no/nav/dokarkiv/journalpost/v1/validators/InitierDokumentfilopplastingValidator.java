@@ -6,9 +6,9 @@ import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.InitierDokumentfilopplasti
 import java.util.Base64;
 
 import static java.lang.String.format;
-import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentFilValidator.validateContentType;
-import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentFilValidator.validateHeaderErSatt;
-import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentFilValidator.validateIdempotencyKey;
+import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentfilValidator.validateContentType;
+import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentfilValidator.validateHeaderErSatt;
+import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentfilValidator.validateIdempotencyKey;
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public final class InitierDokumentfilopplastingValidator {

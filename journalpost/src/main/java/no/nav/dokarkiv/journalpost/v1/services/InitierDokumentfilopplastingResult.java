@@ -1,8 +1,8 @@
 package no.nav.dokarkiv.journalpost.v1.services;
 
-import no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand;
-import no.nav.dokarkiv.core.domain.entities.DokumentFilOpplasting;
-import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.DokumentFilTilstand;
+import no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand;
+import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
+import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.DokumentfilTilstand;
 
 import java.net.URI;
 import java.time.LocalDateTime;
@@ -14,16 +14,16 @@ public record InitierDokumentfilopplastingResult(Utfall utfall,
 												 String mediaType,
 												 byte[] crc32c,
 												 long stoerrelse,
-												 DokumentFilTilstand tilstand,
+												 DokumentfilTilstand tilstand,
 												 LocalDateTime datoOpprettet,
 												 LocalDateTime datoSistEndret,
 												 URI opplastingUrl,
 												 LocalDateTime opplastingUtloeper) {
 
-	public static InitierDokumentfilopplastingResult fra(Utfall utfall, DokumentFilOpplasting opplasting) {
+	public static InitierDokumentfilopplastingResult fra(Utfall utfall, Dokumentfilopplasting opplasting) {
 		return new InitierDokumentfilopplastingResult(
 				utfall,
-				opplasting.getDokumentFilId(),
+				opplasting.getDokumentfilId(),
 				opplasting.getEksternDokumentReferanseId(),
 				opplasting.getMediaType(),
 				opplasting.getCrc32cSjekksum(),
@@ -40,13 +40,13 @@ public record InitierDokumentfilopplastingResult(Utfall utfall,
 		SIGNERT_URL_PRODUSERT
 	}
 
-	static DokumentFilTilstand fra(DokumentFilOpplastingTilstand dokumentFilOpplastingTilstand) {
-		return switch (dokumentFilOpplastingTilstand) {
-			case UNDER_OPPLASTING -> DokumentFilTilstand.UNDER_OPPLASTING;
-			case LASTET_OPP -> DokumentFilTilstand.LASTET_OPP;
-			case ARKIVERES -> DokumentFilTilstand.ARKIVERES;
-			case ARKIVERT -> DokumentFilTilstand.ARKIVERT;
-			case FEILET -> DokumentFilTilstand.FEILET;
+	static DokumentfilTilstand fra(DokumentfilopplastingTilstand dokumentfilopplastingTilstand) {
+		return switch (dokumentfilopplastingTilstand) {
+			case UNDER_OPPLASTING -> DokumentfilTilstand.UNDER_OPPLASTING;
+			case LASTET_OPP -> DokumentfilTilstand.LASTET_OPP;
+			case ARKIVERES -> DokumentfilTilstand.ARKIVERES;
+			case ARKIVERT -> DokumentfilTilstand.ARKIVERT;
+			case FEILET -> DokumentfilTilstand.FEILET;
 		};
 	}
 }

@@ -38,14 +38,14 @@ public class SplittJournalpostService {
 
 	private final JournalpostRepository journalpostRepository;
 	private final AksjonsLoggService aksjonsLoggService;
-	private final DokumentFilerDelegate dokumentFilerDelegate;
+	private final DokumentFilerDelegate dokumentfilerDelegate;
 
 	public SplittJournalpostService(JournalpostRepository journalpostRepository,
 									AksjonsLoggService aksjonsLoggService,
-									DokumentFilerDelegate dokumentFilerDelegate) {
+									DokumentFilerDelegate dokumentfilerDelegate) {
 		this.journalpostRepository = journalpostRepository;
 		this.aksjonsLoggService = aksjonsLoggService;
-		this.dokumentFilerDelegate = dokumentFilerDelegate;
+		this.dokumentfilerDelegate = dokumentfilerDelegate;
 	}
 
 	public SplittJournalpostResponse splittJournalpost(long journalpostId, SplittJournalpostRequest request) {
@@ -93,7 +93,7 @@ public class SplittJournalpostService {
 		SplittResultat splittResultat = JournalpostSplitter.splitt(originalJournalpost, request);
 		Journalpost nyJournalpost = splittResultat.nyJournalpost();
 
-		dokumentFilerDelegate.saveNewDokumentFiler(nyJournalpost);
+		dokumentfilerDelegate.saveNewDokumentFiler(nyJournalpost);
 		journalpostRepository.persist(nyJournalpost);
 
 		skrivTilAksjonslogg(originalJournalpost, nyJournalpost, splittResultat.aksjoner());

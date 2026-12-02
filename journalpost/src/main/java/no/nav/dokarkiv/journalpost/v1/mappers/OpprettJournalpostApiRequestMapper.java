@@ -329,7 +329,7 @@ public class OpprettJournalpostApiRequestMapper {
 				.batchNavn(dokumentVariant.getBatchnavn());
 		if (erLagretIBucket(dokumentVariant)) {
 			dokumentInfo.addFilDetaljer(fildetaljerBuilder
-					.filUuid(dokumentVariant.getDokumentFilId().toString())
+					.filUuid(dokumentVariant.getDokumentfilId().toString())
 					.build());
 		} else if (lagresIJoark(dokumentVariant)) {
 			dokumentInfo.addFilDetaljer(fildetaljerBuilder
@@ -337,7 +337,7 @@ public class OpprettJournalpostApiRequestMapper {
 					.fileContent(dokumentVariant.getFysiskDokument())
 					.build());
 		} else {
-			throw new InputValideringFeiletException("dokumentFilId eller fysiskDokument må være satt");
+			throw new InputValideringFeiletException("dokumentfilId eller fysiskDokument må være satt");
 		}
 	}
 
@@ -346,7 +346,7 @@ public class OpprettJournalpostApiRequestMapper {
 	}
 
 	private boolean erLagretIBucket(DokumentVariant dokumentVariant) {
-		return dokumentVariant.getDokumentFilId() != null;
+		return dokumentVariant.getDokumentfilId() != null;
 	}
 
 	private FilTypeCode mapFilType(String filtype) {
