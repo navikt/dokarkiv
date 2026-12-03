@@ -43,18 +43,18 @@ import static org.springframework.http.HttpStatus.CREATED;
 @RequestMapping({"/rest/journalpostapi/v1/dokumentfil"})
 public class DokumentfilController {
 
-	private final LastOppDokumentfilService lastOppDokumentFilService;
+	private final LastOppDokumentfilService lastOppDokumentfilService;
 	private final InitierDokumentfilopplastingService initierDokumentfilopplastingService;
 
-	public DokumentfilController(LastOppDokumentfilService lastOppDokumentFilService,
+	public DokumentfilController(LastOppDokumentfilService lastOppDokumentfilService,
 								 InitierDokumentfilopplastingService initierDokumentfilopplastingService) {
-		this.lastOppDokumentFilService = lastOppDokumentFilService;
+		this.lastOppDokumentfilService = lastOppDokumentfilService;
 		this.initierDokumentfilopplastingService = initierDokumentfilopplastingService;
 	}
 
 	@SwaggerLastOppDokumentfil
 	@PostMapping
-	public ResponseEntity<LastOppDokumentfilResponse> lastOppDokumentFil(
+	public ResponseEntity<LastOppDokumentfilResponse> lastOppDokumentfil(
 			@Parameter(description = DOCS_HEADER_CONTENT_TYPE, example = "application/pdf", required = true)
 			@RequestHeader(value = CONTENT_TYPE) String contentType,
 			@Parameter(description = DOCS_HEADER_CONTENT_DIGEST, example = "crc32c=:mihUuA==:", required = true)
@@ -68,7 +68,7 @@ public class DokumentfilController {
 		log.info("lastOppDokumentfil har mottatt kall for å laste opp en dokumentfil med eksternDokumentReferanseId={}, crc32c={}",
 				idempotencyKey, crc32cContentDigest.base64());
 
-		LastOppDokumentfilResult lastOppDokumentFilResult = lastOppDokumentFilService.lastOppDokumentfil(idempotencyKey, crc32cContentDigest, contentType, requestBody);
+		LastOppDokumentfilResult lastOppDokumentFilResult = lastOppDokumentfilService.lastOppDokumentfil(idempotencyKey, crc32cContentDigest, contentType, requestBody);
 
 		switch (lastOppDokumentFilResult.utfall()) {
 			case TEKNISK_RETRY ->

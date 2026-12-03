@@ -50,11 +50,11 @@ public class DokumentVariant {
 
 	@Schema(
 			description = """
-					`dokumentfilId` opprettet med lastOppDokumentfil eller initierDokumentfil
+					`dokumentfilId` opprettet med lastOppDokumentfil eller initierDokumentfilopplasting.
 					
 					Dette feltet må være satt hvis `dokumentfilId` ikke er satt. Hvis feltet er satt så kan ikke `fysiskDokument` være satt.
 					
-					`dokumentfilId` må eksistere og være i en tilstand som gjør den klar for arkivering i arkivet.
+					`dokumentfilId` må være lastet opp til objektlager før den kan benyttes i dette feltet.
 					""",
 			requiredMode = NOT_REQUIRED,
 			example = "01a086a4-7cfa-7f7f-a19a-1339a4028587"

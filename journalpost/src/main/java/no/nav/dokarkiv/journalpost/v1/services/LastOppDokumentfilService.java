@@ -4,7 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
 import no.nav.dokarkiv.core.exceptions.DokarkivTechnicalException;
 import no.nav.dokarkiv.core.storage.BucketStorageOperations;
-import no.nav.dokarkiv.core.storage.OpplastetDokumentFil;
+import no.nav.dokarkiv.core.storage.OpplastetDokumentfil;
 import no.nav.dokarkiv.journalpost.v1.validators.Crc32cContentDigest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -59,9 +59,9 @@ public class LastOppDokumentfilService {
 		MessageDigest sha256MessageDigest = getSha256Instance();
 
 		try (DigestInputStream digestInputStream = new DigestInputStream(payload, sha256MessageDigest)) {
-			OpplastetDokumentFil opplastetDokumentFil = dokarkivMellomlagerBucketStorage.uploadObject(dokumentfilId.toString(), digestInputStream, contentType, crc32cContentDigest.base64());
+			OpplastetDokumentfil opplastetDokumentfil = dokarkivMellomlagerBucketStorage.uploadObject(dokumentfilId.toString(), digestInputStream, contentType, crc32cContentDigest.base64());
 
-			return new ValidertOpplasting(opplastetDokumentFil.antallBytes(), sha256MessageDigest.digest());
+			return new ValidertOpplasting(opplastetDokumentfil.antallBytes(), sha256MessageDigest.digest());
 		} catch (IOException e) {
 			throw new DokarkivTechnicalException(format("Feilet ved lesing av payload for eksternDokumentReferanseId=%s", eksternDokumentReferanseId), e);
 		}

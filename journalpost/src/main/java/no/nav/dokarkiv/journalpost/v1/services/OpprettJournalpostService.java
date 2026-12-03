@@ -30,9 +30,9 @@ public class OpprettJournalpostService {
 			return eksisterende.get();
 		}
 
-		Set<UUID> dokumentfilIds = opprettJournalpostDokumentfilopplastingService.validerDokumentFiler(request);
+		Set<UUID> dokumentfilIds = opprettJournalpostDokumentfilopplastingService.validerDokumentfiler(request);
 		if(!dokumentfilIds.isEmpty()) {
-			opprettJournalpostDokumentfilopplastingService.hindreSlettingAvDokumentFiler(dokumentfilIds);
+			opprettJournalpostDokumentfilopplastingService.hindreSlettingAvDokumentfiler(dokumentfilIds);
 		}
 		OpprettJournalpostOppslag oppslag = opprettJournalpostOppslagService.hentOppslag(request);
 

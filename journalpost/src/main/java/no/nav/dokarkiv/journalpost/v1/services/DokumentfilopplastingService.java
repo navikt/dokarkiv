@@ -82,14 +82,14 @@ public class DokumentfilopplastingService {
 		Map<UUID, Dokumentfilopplasting> opplastinger = dokumentfilopplastingRepository.findAllByDokumentfilIdIn(dokumentfilIder)
 				.stream().collect(Collectors.toMap(Dokumentfilopplasting::getDokumentfilId, Function.identity()));
 
-		validerDokumentFilIdAlleredeBrukt(dokumentfilIder, opplastinger);
+		validerDokumentfilIdAlleredeBrukt(dokumentfilIder, opplastinger);
 
 		String endretKildeNavn = MDC.get(MDC_CONSUMER_ID);
 		opplastinger.values().forEach(dokumentfilopplasting -> dokumentfilopplasting.markerArkiveres(endretKildeNavn));
 		return opplastinger;
 	}
 
-	private static void validerDokumentFilIdAlleredeBrukt(Collection<UUID> dokumentfilIder, Map<UUID, Dokumentfilopplasting> opplastinger) {
+	private static void validerDokumentfilIdAlleredeBrukt(Collection<UUID> dokumentfilIder, Map<UUID, Dokumentfilopplasting> opplastinger) {
 		String ugyldige = dokumentfilIder.stream()
 				.sorted()
 				.filter(dokumentfilId -> eksistererIkkeEllerIkkeLastetOpp(dokumentfilId, opplastinger))

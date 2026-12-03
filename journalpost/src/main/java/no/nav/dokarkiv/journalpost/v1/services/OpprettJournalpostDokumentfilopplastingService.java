@@ -44,7 +44,7 @@ public class OpprettJournalpostDokumentfilopplastingService {
 
 	/// @throws DokumentfilAlleredeBruktException hvis en eller flere `dokumentfilId` allerede er brukt av en journalpost.
 	/// @throws InputValideringFeiletException    hvis en eller flere `dokumentfilId` er ugyldige.
-	public Set<UUID> validerDokumentFiler(OpprettJournalpostRequest request) {
+	public Set<UUID> validerDokumentfiler(OpprettJournalpostRequest request) {
 		List<UUID> dokumentfilIder = hentDokumentfilIder(request);
 		if (dokumentfilIder.isEmpty()) {
 			return Set.of();
@@ -64,12 +64,12 @@ public class OpprettJournalpostDokumentfilopplastingService {
 				.collect(Collectors.joining(", ")));
 	}
 
-	public void hindreSlettingAvDokumentFiler(Set<UUID> dokumentfilIder) {
-		int antallDokumentFiler = dokarkivMellomlagerBucketStorage.holdObjects(dokumentfilIder.stream()
+	public void hindreSlettingAvDokumentfiler(Set<UUID> dokumentfilIder) {
+		int antallDokumentfiler = dokarkivMellomlagerBucketStorage.holdObjects(dokumentfilIder.stream()
 				.map(UUID::toString)
 				.toList());
 
-		log.info("Hindrer sletting av {} dokumentfiler i bucket", antallDokumentFiler);
+		log.info("Hindrer sletting av {} dokumentfiler i bucket", antallDokumentfiler);
 	}
 
 	static List<UUID> hentDokumentfilIder(OpprettJournalpostRequest request) {

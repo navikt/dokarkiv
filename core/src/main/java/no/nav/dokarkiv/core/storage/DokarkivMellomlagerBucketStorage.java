@@ -14,7 +14,6 @@ import com.google.cloud.storage.StorageException;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.exceptions.DokarkivTechnicalException;
 import no.nav.dokarkiv.core.exceptions.InputValideringFeiletException;
-import org.springframework.http.HttpHeaders;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -31,7 +30,6 @@ import java.util.stream.IntStream;
 import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.springframework.http.HttpHeaders.CONTENT_LENGTH;
-import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
 
 /// Laster opp dokumentfiler til dokarkivmellomlager i Google Cloud Storage.
 @Slf4j
@@ -49,7 +47,7 @@ public class DokarkivMellomlagerBucketStorage implements BucketStorageOperations
 	}
 
 	@Override
-	public OpplastetDokumentFil uploadObject(String objectName, InputStream inputStream, String contentType, String crc32cBase64) {
+	public OpplastetDokumentfil uploadObject(String objectName, InputStream inputStream, String contentType, String crc32cBase64) {
 		try {
 			BlobId blobId = BlobId.of(bucket, objectName);
 			BlobInfo blobInfo = BlobInfo.newBuilder(blobId)
@@ -57,7 +55,7 @@ public class DokarkivMellomlagerBucketStorage implements BucketStorageOperations
 					.setCrc32c(crc32cBase64)
 					.build();
 			Blob blob = storage.createFrom(blobInfo, inputStream, BlobWriteOption.crc32cMatch());
-			return new OpplastetDokumentFil(blob.getCrc32c(), blob.getSize());
+			return new OpplastetDokumentfil(blob.getCrc32c(), blob.getSize());
 		} catch (StorageException e) {
 			if (erCrc32cMismatch(e)) {
 				throw new InputValideringFeiletException(String.format(
