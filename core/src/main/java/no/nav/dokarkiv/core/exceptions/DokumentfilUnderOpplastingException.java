@@ -4,9 +4,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 
 @ResponseStatus(HttpStatus.CONFLICT)
-public class DokumentFilUnderOpplastingException extends DokarkivFunctionalException {
+public class DokumentfilUnderOpplastingException extends DokarkivFunctionalException {
 
-	public DokumentFilUnderOpplastingException(String message) {
+	public DokumentfilUnderOpplastingException(String message) {
 		super(message);
 	}
 }

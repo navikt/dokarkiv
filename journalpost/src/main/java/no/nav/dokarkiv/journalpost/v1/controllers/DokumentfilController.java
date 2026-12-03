@@ -5,15 +5,15 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.stelvio.RequestContextUtil;
-import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.DokumentFilResponse;
+import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.LastOppDokumentfilResponse;
 import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.InitierDokumentfilopplastingRequest;
 import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.InitierDokumentfilopplastingResponse;
 import no.nav.dokarkiv.journalpost.v1.services.InitierDokumentfilopplastingResult;
 import no.nav.dokarkiv.journalpost.v1.services.InitierDokumentfilopplastingService;
-import no.nav.dokarkiv.journalpost.v1.services.LastOppDokumentFilResult;
-import no.nav.dokarkiv.journalpost.v1.services.LastOppDokumentFilService;
+import no.nav.dokarkiv.journalpost.v1.services.LastOppDokumentfilResult;
+import no.nav.dokarkiv.journalpost.v1.services.LastOppDokumentfilService;
 import no.nav.dokarkiv.journalpost.v1.swagger.SwaggerInitierDokumentfilopplasting;
-import no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentFil;
+import no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentfil;
 import no.nav.dokarkiv.journalpost.v1.validators.Crc32cContentDigest;
 import no.nav.dokarkiv.journalpost.v1.validators.InitierDokumentfilopplastingValidator;
 import no.nav.security.token.support.core.api.Protected;
@@ -29,10 +29,10 @@ import java.io.InputStream;
 
 import static no.nav.dokarkiv.core.MDCConstants.MDC_CONSUMER_ID;
 import static no.nav.dokarkiv.core.MDCConstants.MDC_USER_ID;
-import static no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentFil.DOCS_HEADER_CONTENT_DIGEST;
-import static no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentFil.DOCS_HEADER_CONTENT_TYPE;
-import static no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentFil.DOCS_HEADER_IDEMPOTENCY_KEY;
-import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentFilValidator.validate;
+import static no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentfil.DOCS_HEADER_CONTENT_DIGEST;
+import static no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentfil.DOCS_HEADER_CONTENT_TYPE;
+import static no.nav.dokarkiv.journalpost.v1.swagger.SwaggerLastOppDokumentfil.DOCS_HEADER_IDEMPOTENCY_KEY;
+import static no.nav.dokarkiv.journalpost.v1.validators.LastOppDokumentfilValidator.validate;
 import static org.springframework.http.HttpHeaders.CONTENT_TYPE;
 import static org.springframework.http.HttpStatus.CREATED;
 
@@ -40,21 +40,21 @@ import static org.springframework.http.HttpStatus.CREATED;
 @Protected
 @RestController
 @Tag(name = "journalpostapi - dokumentfil", description = "Tjenester for Dokumentfil")
-@RequestMapping({"/rest/journalpostapi/v1/dokumentFil"})
-public class DokumentFilController {
+@RequestMapping({"/rest/journalpostapi/v1/dokumentfil"})
+public class DokumentfilController {
 
-	private final LastOppDokumentFilService lastOppDokumentFilService;
-	private final InitierDokumentfilopplastingService initierDokumentFilOpplastingService;
+	private final LastOppDokumentfilService lastOppDokumentfilService;
+	private final InitierDokumentfilopplastingService initierDokumentfilopplastingService;
 
-	public DokumentFilController(LastOppDokumentFilService lastOppDokumentFilService,
-								  InitierDokumentfilopplastingService initierDokumentFilOpplastingService) {
-		this.lastOppDokumentFilService = lastOppDokumentFilService;
-		this.initierDokumentFilOpplastingService = initierDokumentFilOpplastingService;
+	public DokumentfilController(LastOppDokumentfilService lastOppDokumentfilService,
+								 InitierDokumentfilopplastingService initierDokumentfilopplastingService) {
+		this.lastOppDokumentfilService = lastOppDokumentfilService;
+		this.initierDokumentfilopplastingService = initierDokumentfilopplastingService;
 	}
 
-	@SwaggerLastOppDokumentFil
+	@SwaggerLastOppDokumentfil
 	@PostMapping
-	public ResponseEntity<DokumentFilResponse> lastOppDokumentFil(
+	public ResponseEntity<LastOppDokumentfilResponse> lastOppDokumentfil(
 			@Parameter(description = DOCS_HEADER_CONTENT_TYPE, example = "application/pdf", required = true)
 			@RequestHeader(value = CONTENT_TYPE) String contentType,
 			@Parameter(description = DOCS_HEADER_CONTENT_DIGEST, example = "crc32c=:mihUuA==:", required = true)
@@ -65,22 +65,22 @@ public class DokumentFilController {
 		RequestContextUtil.createAndSetUsername(MDC.get(MDC_USER_ID), MDC.get(MDC_CONSUMER_ID));
 		Crc32cContentDigest crc32cContentDigest = validate(contentType, contentDigestHeader, idempotencyKey);
 
-		log.info("lastOppDokumentFil har mottatt kall for å laste opp en dokumentFil med eksternDokumentReferanseId={}, crc32c={}",
+		log.info("lastOppDokumentfil har mottatt kall for å laste opp en dokumentfil med eksternDokumentReferanseId={}, crc32c={}",
 				idempotencyKey, crc32cContentDigest.base64());
 
-		LastOppDokumentFilResult lastOppDokumentFilResult = lastOppDokumentFilService.lastOppDokumentFil(idempotencyKey, crc32cContentDigest, contentType, requestBody);
+		LastOppDokumentfilResult lastOppDokumentFilResult = lastOppDokumentfilService.lastOppDokumentfil(idempotencyKey, crc32cContentDigest, contentType, requestBody);
 
 		switch (lastOppDokumentFilResult.utfall()) {
 			case TEKNISK_RETRY ->
-					log.info("lastOppDokumentFil mottok et nettverk-retry for allerede fullført opplasting med eksternDokumentReferanseId={}, dokumentFilId={}",
-							lastOppDokumentFilResult.eksternDokumentReferanseId(), lastOppDokumentFilResult.dokumentFilId());
+					log.info("lastOppDokumentfil mottok et nettverk-retry for allerede fullført opplasting med eksternDokumentReferanseId={}, dokumentfilId={}",
+							lastOppDokumentFilResult.eksternDokumentReferanseId(), lastOppDokumentFilResult.dokumentfilId());
 			case LASTET_OPP ->
-					log.info("lastOppDokumentFil har lastet opp eksternDokumentReferanseId={}, dokumentFilId={}",
-							lastOppDokumentFilResult.eksternDokumentReferanseId(), lastOppDokumentFilResult.dokumentFilId());
+					log.info("lastOppDokumentfil har lastet opp eksternDokumentReferanseId={}, dokumentfilId={}",
+							lastOppDokumentFilResult.eksternDokumentReferanseId(), lastOppDokumentFilResult.dokumentfilId());
 		}
 
 		return ResponseEntity.status(CREATED)
-				.body(DokumentFilResponse.fra(lastOppDokumentFilResult));
+				.body(LastOppDokumentfilResponse.fra(lastOppDokumentFilResult));
 	}
 
 	@SwaggerInitierDokumentfilopplasting
@@ -94,14 +94,14 @@ public class DokumentFilController {
 		log.info("initierDokumentfilopplasting gjør klar en signert url for eksternDokumentReferanseId={}, crc32c={}",
 				idempotencyKey, validertRequest.crc32c().base64());
 
-		InitierDokumentfilopplastingResult result = initierDokumentFilOpplastingService.initierDokumentfilopplasting(validertRequest);
+		InitierDokumentfilopplastingResult result = initierDokumentfilopplastingService.initierDokumentfilopplasting(validertRequest);
 
 		switch (result.utfall()) {
 			case TEKNISK_RETRY ->
-					log.info("initierDokumentfilopplasting mottok et nettverk-retry for initiert opplasting med eksternDokumentReferanseId={}, dokumentFilId={}",
+					log.info("initierDokumentfilopplasting mottok et nettverk-retry for initiert opplasting med eksternDokumentReferanseId={}, dokumentfilId={}",
 							result.eksternDokumentReferanseId(), result.dokumentfilId());
 			case SIGNERT_URL_PRODUSERT ->
-					log.info("initierDokumentfilopplasting har produsert signert url for eksternDokumentReferanseId={}, dokumentFilId={}",
+					log.info("initierDokumentfilopplasting har produsert signert url for eksternDokumentReferanseId={}, dokumentfilId={}",
 							result.eksternDokumentReferanseId(), result.dokumentfilId());
 		}
 		return ResponseEntity.status(CREATED)

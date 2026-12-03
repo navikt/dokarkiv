@@ -14,14 +14,14 @@ public class OpprettJournalpostService {
 
 	private final OpprettJournalpostOppslagService opprettJournalpostOppslagService;
 	private final OpprettJournalpostTransaksjonService opprettJournalpostTransaksjonService;
-	private final OpprettJournalpostDokumentFilService opprettJournalpostDokumentFilService;
+	private final OpprettJournalpostDokumentfilopplastingService opprettJournalpostDokumentfilopplastingService;
 
 	public OpprettJournalpostService(OpprettJournalpostOppslagService opprettJournalpostOppslagService,
 									 OpprettJournalpostTransaksjonService opprettJournalpostTransaksjonService,
-									 OpprettJournalpostDokumentFilService opprettJournalpostDokumentFilService) {
+									 OpprettJournalpostDokumentfilopplastingService opprettJournalpostDokumentfilopplastingService) {
 		this.opprettJournalpostOppslagService = opprettJournalpostOppslagService;
 		this.opprettJournalpostTransaksjonService = opprettJournalpostTransaksjonService;
-		this.opprettJournalpostDokumentFilService = opprettJournalpostDokumentFilService;
+		this.opprettJournalpostDokumentfilopplastingService = opprettJournalpostDokumentfilopplastingService;
 	}
 
 	public OpprettJournalpostResult opprettJournalpost(OpprettJournalpostRequest request) {
@@ -30,9 +30,9 @@ public class OpprettJournalpostService {
 			return eksisterende.get();
 		}
 
-		Set<UUID> dokumentFilIds = opprettJournalpostDokumentFilService.validerDokumentFiler(request);
-		if(!dokumentFilIds.isEmpty()) {
-			opprettJournalpostDokumentFilService.hindreSlettingAvDokumentFiler(dokumentFilIds);
+		Set<UUID> dokumentfilIds = opprettJournalpostDokumentfilopplastingService.validerDokumentfiler(request);
+		if(!dokumentfilIds.isEmpty()) {
+			opprettJournalpostDokumentfilopplastingService.hindreSlettingAvDokumentfiler(dokumentfilIds);
 		}
 		OpprettJournalpostOppslag oppslag = opprettJournalpostOppslagService.hentOppslag(request);
 

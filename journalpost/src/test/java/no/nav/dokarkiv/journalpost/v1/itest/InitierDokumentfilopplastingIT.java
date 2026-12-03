@@ -1,6 +1,6 @@
 package no.nav.dokarkiv.journalpost.v1.itest;
 
-import no.nav.dokarkiv.core.domain.entities.DokumentFilOpplasting;
+import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
 import no.nav.dokarkiv.core.exceptions.ApplicationProblemDetail;
 import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.InitierDokumentfilopplastingRequest;
 import no.nav.dokarkiv.journalpost.v1.api.dokumentfil.InitierDokumentfilopplastingResponse;
@@ -30,12 +30,12 @@ class InitierDokumentfilopplastingIT extends AbstractJournalpostIT {
 
 	@AfterEach
 	void resetDatabase() {
-		dokumentFilOpplastingTestRepository.deleteAll();
+		dokumentfilopplastingTestRepository.deleteAll();
 		commitAndStartNewTransaction();
 	}
 
 	@Test
-	void shouldInitiereDokumentFilOpplasting() {
+	void shouldInitiereDokumentfilopplasting() {
 		var request = new InitierDokumentfilopplastingRequest(
 				APPLICATION_PDF_VALUE,
 				482133L,
@@ -54,7 +54,7 @@ class InitierDokumentfilopplastingIT extends AbstractJournalpostIT {
 		assertThat(body.opplasting().url().toString()).contains(body.dokumentfilId().toString());
 		assertThat(body.opplasting().utloeper()).isAfter(body.datoOpprettet().plusMinutes(59));
 
-		var lagret = dokumentFilOpplastingTestRepository.findById(body.dokumentfilId()).orElseThrow();
+		var lagret = dokumentfilopplastingTestRepository.findById(body.dokumentfilId()).orElseThrow();
 		assertThat(lagret.getAntallBytes()).isEqualTo(request.stoerrelse());
 		assertThat(lagret.getOpplastingUrl()).isEqualTo(body.opplasting().url().toString());
 	}
@@ -94,9 +94,9 @@ class InitierDokumentfilopplastingIT extends AbstractJournalpostIT {
 	void shouldReturnUnprocessableContentWhenTilstandNotUnderOpplasting() {
 		String idempotencyKey = "7d5002a9-e6cf-4453-acf0-05be1c178360";
 		var naa = java.time.LocalDateTime.now();
-		var dokumentFilOpplasting = new DokumentFilOpplasting(UUID.randomUUID(), idempotencyKey, APPLICATION_PDF_VALUE, CRC32C_DIGEST, "itest", naa.plusMinutes(2));
-		dokumentFilOpplasting.markerLastetOpp(10L, "test".getBytes(), LocalDateTime.now(), "itest");
-		dokumentFilOpplastingTestRepository.persist(dokumentFilOpplasting);
+		var dokumentfilopplasting = new Dokumentfilopplasting(UUID.randomUUID(), idempotencyKey, APPLICATION_PDF_VALUE, CRC32C_DIGEST, "itest", naa.plusMinutes(2));
+		dokumentfilopplasting.markerLastetOpp(10L, "test".getBytes(), LocalDateTime.now(), "itest");
+		dokumentfilopplastingTestRepository.persist(dokumentfilopplasting);
 		commitAndStartNewTransaction();
 
 		var request = new InitierDokumentfilopplastingRequest(
@@ -113,8 +113,8 @@ class InitierDokumentfilopplastingIT extends AbstractJournalpostIT {
 	void shouldReturnUnprocessableContentWhenNoOpplastingUrl() {
 		String idempotencyKey = "7d5002a9-e6cf-4453-acf0-05be1c178360";
 		var naa = java.time.LocalDateTime.now();
-		var dokumentFilOpplasting = new DokumentFilOpplasting(UUID.randomUUID(), idempotencyKey, APPLICATION_PDF_VALUE, CRC32C_DIGEST, "itest", naa.plusMinutes(2));
-		dokumentFilOpplastingTestRepository.persist(dokumentFilOpplasting);
+		var dokumentfilopplasting = new Dokumentfilopplasting(UUID.randomUUID(), idempotencyKey, APPLICATION_PDF_VALUE, CRC32C_DIGEST, "itest", naa.plusMinutes(2));
+		dokumentfilopplastingTestRepository.persist(dokumentfilopplasting);
 		commitAndStartNewTransaction();
 
 		var request = new InitierDokumentfilopplastingRequest(

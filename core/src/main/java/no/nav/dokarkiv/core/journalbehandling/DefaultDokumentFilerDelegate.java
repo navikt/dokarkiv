@@ -80,14 +80,4 @@ public class DefaultDokumentFilerDelegate implements DokumentFilerDelegate {
 			filDetaljer.setSha256Sjekksum(sha256(filDetaljer.getFileContent()));
 		}
 	}
-
-	/**
-	 * Setter for the dokumentFilRepository property.
-	 *
-	 * @param dokumentFilRepository the dokumentFilRepository to set
-	 */
-	public void setDokumentFilRepository(DokumentFilRepository dokumentFilRepository) {
-		this.dokumentFilRepository = dokumentFilRepository;
-	}
-
 }

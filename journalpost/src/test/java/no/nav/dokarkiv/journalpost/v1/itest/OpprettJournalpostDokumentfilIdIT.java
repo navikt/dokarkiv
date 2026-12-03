@@ -3,19 +3,18 @@ package no.nav.dokarkiv.journalpost.v1.itest;
 import no.nav.dokarkiv.core.datautil.SakTestDataProvider;
 import no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode;
 import no.nav.dokarkiv.core.domain.codes.AvsenderMottakerIdTypeCode;
-import no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand;
+import no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand;
 import no.nav.dokarkiv.core.domain.codes.JournalStatusCode;
 import no.nav.dokarkiv.core.domain.codes.JournalpostTypeCode;
 import no.nav.dokarkiv.core.domain.entities.AksjonsLogg;
 import no.nav.dokarkiv.core.domain.entities.DokumentFil;
-import no.nav.dokarkiv.core.domain.entities.DokumentFilOpplasting;
+import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
 import no.nav.dokarkiv.core.domain.entities.DokumentInfo;
 import no.nav.dokarkiv.core.domain.entities.FilDetaljer;
 import no.nav.dokarkiv.core.domain.entities.Journalpost;
 import no.nav.dokarkiv.core.domain.entities.JournalpostDokumentInfoRelasjon;
 import no.nav.dokarkiv.core.domain.entities.Sak;
 import no.nav.dokarkiv.core.exceptions.ApplicationProblemDetail;
-import no.nav.dokarkiv.core.repository.DokumentFilOpplastingTestRepository;
 import no.nav.dokarkiv.core.storage.InMemoryBucketStorage;
 import no.nav.dokarkiv.core.util.Crc32c;
 import no.nav.dokarkiv.journalpost.v1.api.Dokument;
@@ -43,9 +42,9 @@ import java.util.UUID;
 
 import static java.lang.Integer.parseInt;
 import static no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode.OPPRETT;
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.ARKIVERES;
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.ARKIVERT;
-import static no.nav.dokarkiv.core.domain.codes.DokumentFilOpplastingTilstand.LASTET_OPP;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.ARKIVERES;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.ARKIVERT;
+import static no.nav.dokarkiv.core.domain.codes.DokumentfilopplastingTilstand.LASTET_OPP;
 import static no.nav.dokarkiv.core.domain.codes.JournalStatusCode.J;
 import static no.nav.dokarkiv.core.domain.codes.TilknyttetJournalpostSomCode.HOVEDDOKUMENT;
 import static no.nav.dokarkiv.core.domain.codes.TilknyttetJournalpostSomCode.VEDLEGG;
@@ -89,7 +88,7 @@ import static org.springframework.http.HttpStatus.CREATED;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_CONTENT;
 import static org.springframework.http.MediaType.APPLICATION_PDF_VALUE;
 
-public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
+public class OpprettJournalpostDokumentfilIdIT extends AbstractJournalpostIT {
 
 	private static final UUID DOKUMENT_FIL_ID_1 = UUID.fromString("1f1c62f0-0595-6fd4-86dd-a82bdd6dfe78");
 	private static final UUID DOKUMENT_FIL_ID_2 = UUID.fromString("1f1c62f5-9623-6108-9311-a82bdd6dfe78");
@@ -99,8 +98,6 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 
 	@Autowired
 	private InMemoryBucketStorage dokarkivMellomlagerBucketStorage;
-	@Autowired
-	private DokumentFilOpplastingTestRepository dokumentFilOpplastingTestRepository;
 
 	@AfterEach
 	void tearDown() {
@@ -176,8 +173,8 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 						tuple(VEDLEGG, 2)
 				);
 
-		assertDokumentFilOpplastingArkiveres(DOKUMENT_FIL_ID_1, FYSISK_DOKUMENT);
-		assertDokumentFilOpplastingArkiveres(DOKUMENT_FIL_ID_2, FYSISK_DOKUMENT_2);
+		assertDokumentfilopplastingArkiveres(DOKUMENT_FIL_ID_1, FYSISK_DOKUMENT);
+		assertDokumentfilopplastingArkiveres(DOKUMENT_FIL_ID_2, FYSISK_DOKUMENT_2);
 		assertDokumentFilIdHold(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 	}
 
@@ -221,8 +218,8 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		assertEquals(AksjonsTypeCode.FERDIGSTILL, aksjonsLoggList.get(1).getAksjon());
 		assertEquals(2, aksjonsLoggList.get(1).getArkivElementEndringer().size());
 
-		assertDokumentFilOpplastingArkiveres(DOKUMENT_FIL_ID_1, FYSISK_DOKUMENT);
-		assertDokumentFilOpplastingArkiveres(DOKUMENT_FIL_ID_2, FYSISK_DOKUMENT_2);
+		assertDokumentfilopplastingArkiveres(DOKUMENT_FIL_ID_1, FYSISK_DOKUMENT);
+		assertDokumentfilopplastingArkiveres(DOKUMENT_FIL_ID_2, FYSISK_DOKUMENT_2);
 		assertDokumentFilIdHold(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 	}
 
@@ -273,15 +270,15 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity2 = new HttpEntity<>(request2, createHeadersWithServiceUserToken());
 		ResponseEntity<ApplicationProblemDetail> response2 = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity2, ApplicationProblemDetail.class);
 		assertEquals(UNPROCESSABLE_CONTENT, response2.getStatusCode());
-		assertThat(response2.getBody().getDetail()).contains("Ugyldige dokumentFilId: "
+		assertThat(response2.getBody().getDetail()).contains("Ugyldige dokumentfilId: "
 				+ DOKUMENT_FIL_ID_1 + " (har tilstand=ARKIVERES, forventet LASTET_OPP), "
 				+ DOKUMENT_FIL_ID_2 + " (har tilstand=ARKIVERES, forventet LASTET_OPP)");
 		assertThat(journalpostTestRepository.findAll()).hasSize(1);
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = DokumentFilOpplastingTilstand.class, names = {"ARKIVERES", "ARKIVERT"})
-	void shouldFailWithUnprocessableContentWhenDokumentFilIdAlleredeBrukt(DokumentFilOpplastingTilstand tilstand) {
+	@EnumSource(value = DokumentfilopplastingTilstand.class, names = {"ARKIVERES", "ARKIVERT"})
+	void shouldFailWithUnprocessableContentWhenDokumentFilIdAlleredeBrukt(DokumentfilopplastingTilstand tilstand) {
 		restStsToken();
 		lastOppDokumentFil(DOKUMENT_FIL_ID_1, EKSTERN_DOKUMENT_REFERANSE_ID_1, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT, tilstand);
 		lastOppDokumentFil(DOKUMENT_FIL_ID_2, EKSTERN_DOKUMENT_REFERANSE_ID_2, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT_2);
@@ -291,7 +288,7 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity = new HttpEntity<>(request, createHeadersWithServiceUserToken());
 		ResponseEntity<String> response = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity, String.class);
 		assertEquals(UNPROCESSABLE_CONTENT, response.getStatusCode());
-		assertThat(response.getBody()).contains("Ugyldige dokumentFilId: " + DOKUMENT_FIL_ID_1 + " (har tilstand=" + tilstand + ", forventet LASTET_OPP)");
+		assertThat(response.getBody()).contains("Ugyldige dokumentfilId: " + DOKUMENT_FIL_ID_1 + " (har tilstand=" + tilstand + ", forventet LASTET_OPP)");
 		assertThat(response.getBody()).doesNotContain(DOKUMENT_FIL_ID_2.toString());
 		assertIngenSideeffekter(DOKUMENT_FIL_ID_2);
 		assertNoDokumentFilIdHold(DOKUMENT_FIL_ID_1);
@@ -307,7 +304,7 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity = new HttpEntity<>(request, createHeadersWithServiceUserToken());
 		ResponseEntity<String> response = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity, String.class);
 		assertEquals(UNPROCESSABLE_CONTENT, response.getStatusCode());
-		assertThat(response.getBody()).contains("Ugyldige dokumentFilId: "
+		assertThat(response.getBody()).contains("Ugyldige dokumentfilId: "
 				+ DOKUMENT_FIL_ID_1 + " (har tilstand=ARKIVERT, forventet LASTET_OPP), "
 				+ DOKUMENT_FIL_ID_2 + " (finnes ikke)");
 		assertIngenSideeffekter();
@@ -315,8 +312,8 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 	}
 
 	@ParameterizedTest
-	@EnumSource(value = DokumentFilOpplastingTilstand.class, names = {"UNDER_OPPLASTING", "FEILET"})
-	void shouldFailWithBadRequestWhenDokumentFilIdHarFeilTilstand(DokumentFilOpplastingTilstand tilstand) {
+	@EnumSource(value = DokumentfilopplastingTilstand.class, names = {"UNDER_OPPLASTING", "FEILET"})
+	void shouldFailWithBadRequestWhenDokumentFilIdHarFeilTilstand(DokumentfilopplastingTilstand tilstand) {
 		restStsToken();
 		lastOppDokumentFil(DOKUMENT_FIL_ID_1, EKSTERN_DOKUMENT_REFERANSE_ID_1, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT, tilstand);
 		lastOppDokumentFil(DOKUMENT_FIL_ID_2, EKSTERN_DOKUMENT_REFERANSE_ID_2, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT_2);
@@ -326,10 +323,10 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity = new HttpEntity<>(request, createHeadersWithServiceUserToken());
 		ResponseEntity<ApplicationProblemDetail> response = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity, ApplicationProblemDetail.class);
 		assertEquals(BAD_REQUEST, response.getStatusCode());
-		assertThat(response.getBody().getDetail()).contains("Kunne ikke opprette journalpost. Ugyldige dokumentFilId: " + DOKUMENT_FIL_ID_1 + " (har tilstand=" + tilstand + ", forventet LASTET_OPP)");
+		assertThat(response.getBody().getDetail()).contains("Kunne ikke opprette journalpost. Ugyldige dokumentfilId: " + DOKUMENT_FIL_ID_1 + " (har tilstand=" + tilstand + ", forventet LASTET_OPP)");
 		assertThat(response.getBody().getDetail()).doesNotContain(DOKUMENT_FIL_ID_2.toString());
 		assertIngenSideeffekter(DOKUMENT_FIL_ID_2);
-		assertThat(dokumentFilOpplastingTestRepository.findById(DOKUMENT_FIL_ID_1).orElseThrow().getTilstand()).isEqualTo(tilstand);
+		assertThat(dokumentfilopplastingTestRepository.findById(DOKUMENT_FIL_ID_1).orElseThrow().getTilstand()).isEqualTo(tilstand);
 		assertNoDokumentFilIdHold(DOKUMENT_FIL_ID_1);
 	}
 
@@ -340,13 +337,13 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity = new HttpEntity<>(request, createHeadersWithServiceUserToken());
 		ResponseEntity<ApplicationProblemDetail> response = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity, ApplicationProblemDetail.class);
 		assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-		assertThat(response.getBody().getDetail()).contains("dokumentFilId kan bare brukes i én dokumentvariant.");
+		assertThat(response.getBody().getDetail()).contains("dokumentfilId kan bare brukes i én dokumentvariant.");
 		assertIngenSideeffekter();
 		assertNoDokumentFilIdHold(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 	}
 
 	@Test
-	void shouldFailWithBadRequestWhenDokumentFilIdNotInDokumentFilOpplasting() {
+	void shouldFailWithBadRequestWhenDokumentFilIdNotInDokumentfilopplasting() {
 		restStsToken();
 		lastOppDokumentFil(DOKUMENT_FIL_ID_1, EKSTERN_DOKUMENT_REFERANSE_ID_1, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT);
 
@@ -355,7 +352,7 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity = new HttpEntity<>(request, createHeadersWithServiceUserToken());
 		ResponseEntity<ApplicationProblemDetail> response = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity, ApplicationProblemDetail.class);
 		assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-		assertThat(response.getBody().getDetail()).contains("Kunne ikke opprette journalpost. Ugyldige dokumentFilId: " + DOKUMENT_FIL_ID_2 + " (finnes ikke)");
+		assertThat(response.getBody().getDetail()).contains("Kunne ikke opprette journalpost. Ugyldige dokumentfilId: " + DOKUMENT_FIL_ID_2 + " (finnes ikke)");
 		assertIngenSideeffekter(DOKUMENT_FIL_ID_1);
 		assertNoDokumentFilIdHold(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 	}
@@ -364,7 +361,7 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 	void shouldFailWithBadRequestWhenDokumentFilIdNotInBucket() {
 		restStsToken();
 
-		dokumentFilOpplastingLastetOpp(DOKUMENT_FIL_ID_1, EKSTERN_DOKUMENT_REFERANSE_ID_1, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT);
+		dokumentfilopplastingLastetOpp(DOKUMENT_FIL_ID_1, EKSTERN_DOKUMENT_REFERANSE_ID_1, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT);
 		lastOppDokumentFil(DOKUMENT_FIL_ID_2, EKSTERN_DOKUMENT_REFERANSE_ID_2, APPLICATION_PDF_VALUE, FYSISK_DOKUMENT_2);
 
 		OpprettJournalpostRequest request = createRequest(INNGAAENDE, "9999", SAK_ID.toString(), createDokumenter());
@@ -372,40 +369,40 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		HttpEntity<OpprettJournalpostRequest> requestEntity = new HttpEntity<>(request, createHeadersWithServiceUserToken());
 		ResponseEntity<ApplicationProblemDetail> response = restTemplate.exchange(apiJournalpostPath(FERDIGSTILL_QUERY), POST, requestEntity, ApplicationProblemDetail.class);
 		assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-		assertThat(response.getBody().getDetail()).contains("Kunne ikke opprette journalpost. Ugyldige dokumentFilId: " + DOKUMENT_FIL_ID_1 + " (finnes ikke i dokarkivmellomlager)");
+		assertThat(response.getBody().getDetail()).contains("Kunne ikke opprette journalpost. Ugyldige dokumentfilId: " + DOKUMENT_FIL_ID_1 + " (finnes ikke i dokarkivmellomlager)");
 		assertIngenSideeffekter(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 		assertNoDokumentFilIdHold(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 	}
 
-	/// Ingen journalpost er opprettet og dokumentFilene med tilstand LASTET_OPP er urørt.
+	/// Ingen journalpost er opprettet og dokumentfilene med tilstand LASTET_OPP er urørt.
 	private void assertIngenSideeffekter(UUID... lastetOppDokumentFilIder) {
 		assertThat(journalpostTestRepository.findAll()).isEmpty();
-		Arrays.stream(lastetOppDokumentFilIder).forEach(dokumentFilId ->
-				assertThat(dokumentFilOpplastingTestRepository.findById(dokumentFilId).orElseThrow().getTilstand()).isEqualTo(LASTET_OPP));
+		Arrays.stream(lastetOppDokumentFilIder).forEach(dokumentfilId ->
+				assertThat(dokumentfilopplastingTestRepository.findById(dokumentfilId).orElseThrow().getTilstand()).isEqualTo(LASTET_OPP));
 		assertNoDokumentFilIdHold(lastetOppDokumentFilIder);
 	}
 
-	private void assertDokumentFilOpplastingArkiveres(UUID dokumentFilId, byte[] expectedFysiskDokument) {
-		DokumentFilOpplasting dokumentFilOpplasting1 = dokumentFilOpplastingTestRepository.findById(dokumentFilId).orElseThrow();
-		assertThat(dokumentFilOpplasting1.getCrc32cSjekksum()).isEqualTo(Crc32c.digest(expectedFysiskDokument));
-		assertThat(dokumentFilOpplasting1.getTilstand()).isEqualTo(ARKIVERES);
+	private void assertDokumentfilopplastingArkiveres(UUID dokumentfilId, byte[] expectedFysiskDokument) {
+		Dokumentfilopplasting dokumentfilopplasting1 = dokumentfilopplastingTestRepository.findById(dokumentfilId).orElseThrow();
+		assertThat(dokumentfilopplasting1.getCrc32cSjekksum()).isEqualTo(Crc32c.digest(expectedFysiskDokument));
+		assertThat(dokumentfilopplasting1.getTilstand()).isEqualTo(ARKIVERES);
 	}
 
 	private void lastOppDokumentFil(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument) {
 		lastOppDokumentFil(uuid, eksternDokumentReferanseId, mediaType, fysiskDokument, LASTET_OPP);
 	}
 
-	private void lastOppDokumentFil(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument, DokumentFilOpplastingTilstand tilstand) {
-		dokumentFilOpplastingLastetOpp(uuid, eksternDokumentReferanseId, mediaType, fysiskDokument, tilstand);
+	private void lastOppDokumentFil(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument, DokumentfilopplastingTilstand tilstand) {
+		dokumentfilopplastingLastetOpp(uuid, eksternDokumentReferanseId, mediaType, fysiskDokument, tilstand);
 		dokarkivMellomlagerBucketStorage.uploadObject(uuid.toString(), new ByteArrayInputStream(fysiskDokument), mediaType, Crc32c.base64(fysiskDokument));
 	}
 
-	private void dokumentFilOpplastingLastetOpp(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument) {
-		dokumentFilOpplastingLastetOpp(uuid, eksternDokumentReferanseId, mediaType, fysiskDokument, LASTET_OPP);
+	private void dokumentfilopplastingLastetOpp(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument) {
+		dokumentfilopplastingLastetOpp(uuid, eksternDokumentReferanseId, mediaType, fysiskDokument, LASTET_OPP);
 	}
 
-	private void dokumentFilOpplastingLastetOpp(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument, DokumentFilOpplastingTilstand tilstand) {
-		DokumentFilOpplasting dokumentFilOpplasting = new DokumentFilOpplasting(
+	private void dokumentfilopplastingLastetOpp(UUID uuid, String eksternDokumentReferanseId, String mediaType, byte[] fysiskDokument, DokumentfilopplastingTilstand tilstand) {
+		Dokumentfilopplasting dokumentfilopplasting = new Dokumentfilopplasting(
 				uuid,
 				eksternDokumentReferanseId,
 				mediaType,
@@ -413,9 +410,9 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 				"itest",
 				LocalDateTime.now()
 		);
-		dokumentFilOpplasting.markerLastetOpp(fysiskDokument.length, sha256(fysiskDokument), LocalDateTime.now(), "itest");
-		dokumentFilOpplasting.setTilstand(tilstand);
-		dokumentFilOpplastingTestRepository.persist(dokumentFilOpplasting);
+		dokumentfilopplasting.markerLastetOpp(fysiskDokument.length, sha256(fysiskDokument), LocalDateTime.now(), "itest");
+		dokumentfilopplasting.setTilstand(tilstand);
+		dokumentfilopplastingTestRepository.persist(dokumentfilopplasting);
 		commitAndStartNewTransaction();
 	}
 
@@ -423,7 +420,7 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 		return createDokumenter(DOKUMENT_FIL_ID_1, DOKUMENT_FIL_ID_2);
 	}
 
-	private static @NonNull List<Dokument> createDokumenter(UUID dokumentFilId1, UUID dokumentFilId2) {
+	private static @NonNull List<Dokument> createDokumenter(UUID dokumentfilId1, UUID dokumentfilId2) {
 		return Arrays.asList(
 				Dokument.builder()
 						.tittel(DOKUMENT_TITTEL1)
@@ -432,7 +429,7 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 						.dokumentvarianter(Arrays.asList(DokumentVariant.builder()
 										.filtype(FILTYPE_PDF)
 										.variantformat(VARIANTFORMAT_ARKIV)
-										.dokumentFilId(dokumentFilId1)
+										.dokumentfilId(dokumentfilId1)
 										.batchnavn(BATCHNAVN)
 										.build(),
 								DokumentVariant.builder()
@@ -451,19 +448,19 @@ public class OpprettJournalpostDokumentFilIdIT extends AbstractJournalpostIT {
 						.dokumentvarianter(Collections.singletonList(DokumentVariant.builder()
 								.filtype(FILTYPE_PDF)
 								.variantformat(VARIANTFORMAT_ARKIV)
-								.dokumentFilId(dokumentFilId2)
+								.dokumentfilId(dokumentfilId2)
 								.batchnavn(BATCHNAVN)
 								.build()))
 						.build());
 	}
 
-	private void assertDokumentFilIdHold(UUID... dokumentFilIds) {
-		Arrays.stream(dokumentFilIds).forEach(uuid ->
+	private void assertDokumentFilIdHold(UUID... dokumentfilIds) {
+		Arrays.stream(dokumentfilIds).forEach(uuid ->
 				assertThat(dokarkivMellomlagerBucketStorage.isHeld(uuid.toString())).isTrue());
 	}
 
-	private void assertNoDokumentFilIdHold(UUID... dokumentFilIds) {
-		Arrays.stream(dokumentFilIds).forEach(uuid ->
+	private void assertNoDokumentFilIdHold(UUID... dokumentfilIds) {
+		Arrays.stream(dokumentfilIds).forEach(uuid ->
 				assertThat(dokarkivMellomlagerBucketStorage.isHeld(uuid.toString())).isFalse());
 	}
 }

@@ -41,7 +41,7 @@ public class DokumentVariant {
 			description = """
 					Selve dokumentet. Hvis filtype er PDF/XML, ved fysisk dokument brukes bytearray.
 					
-					Dette feltet må være satt hvis `dokumentFilId` ikke er satt. Hvis feltet er satt så kan ikke `dokumentFilId` være satt.
+					Dette feltet må være satt hvis `dokumentfilId` ikke er satt. Hvis feltet er satt så kan ikke `dokumentfilId` være satt.
 					""",
 			requiredMode = NOT_REQUIRED,
 			example = "JVBERi0xLgoxIDAgb2JqPDwvUGFnZXMgMiAwIFI+PmVuZG9iagoyIDAgb2JqPDwvS2lkc1szIDAgUl0vQ291bnQgMT4+ZW5kb2JqCjMgMCBvYmo8PC9QYXJlbnQgMiAwIFI+PmVuZG9iagp0cmFpbGVyIDw8L1Jvb3QgMSAwIFI+Pgo=")
@@ -50,16 +50,16 @@ public class DokumentVariant {
 
 	@Schema(
 			description = """
-					`dokumentFilId` opprettet med lastOppDokumentFil
+					`dokumentfilId` opprettet med lastOppDokumentfil eller initierDokumentfilopplasting.
 					
-					Dette feltet må være satt hvis `dokumentFilId` ikke er satt. Hvis feltet er satt så kan ikke `fysiskDokument` være satt.
+					Dette feltet må være satt hvis `dokumentfilId` ikke er satt. Hvis feltet er satt så kan ikke `fysiskDokument` være satt.
 					
-					`dokumentFilId` må eksistere og være i en tilstand som gjør den klar for arkivering i arkivet.
+					`dokumentfilId` må være lastet opp til objektlager før den kan benyttes i dette feltet.
 					""",
 			requiredMode = NOT_REQUIRED,
 			example = "01a086a4-7cfa-7f7f-a19a-1339a4028587"
 	)
-	private UUID dokumentFilId;
+	private UUID dokumentfilId;
 
 	@Hidden
 	@Schema(

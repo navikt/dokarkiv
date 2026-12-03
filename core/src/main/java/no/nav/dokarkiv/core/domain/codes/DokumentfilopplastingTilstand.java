@@ -1,6 +1,6 @@
 package no.nav.dokarkiv.core.domain.codes;
 
-public enum DokumentFilOpplastingTilstand {
+public enum DokumentfilopplastingTilstand {
 	UNDER_OPPLASTING,
 	LASTET_OPP,
 	ARKIVERES,

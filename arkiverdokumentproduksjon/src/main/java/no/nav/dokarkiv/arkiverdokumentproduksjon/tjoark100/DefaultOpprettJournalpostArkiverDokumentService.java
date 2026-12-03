@@ -24,7 +24,9 @@ public class DefaultOpprettJournalpostArkiverDokumentService implements OpprettJ
 	private final OpprettJournalpostArkiverDokumentValidator opprettJournalpostArkiverDokumentValidator;
 	private final DokumentFilerDelegate dokumentFilerDelegate;
 
-	public DefaultOpprettJournalpostArkiverDokumentService(JournalpostRepositorySkjermet journalpostRepositorySkjermet, OpprettJournalpostArkiverDokumentValidator opprettJournalpostArkiverDokumentValidator, DokumentFilerDelegate dokumentFilerDelegate) {
+	public DefaultOpprettJournalpostArkiverDokumentService(JournalpostRepositorySkjermet journalpostRepositorySkjermet,
+														   OpprettJournalpostArkiverDokumentValidator opprettJournalpostArkiverDokumentValidator,
+														   DokumentFilerDelegate dokumentFilerDelegate) {
 		this.journalpostRepositorySkjermet = journalpostRepositorySkjermet;
 		this.opprettJournalpostArkiverDokumentValidator = opprettJournalpostArkiverDokumentValidator;
 		this.dokumentFilerDelegate = dokumentFilerDelegate;

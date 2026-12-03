@@ -21,7 +21,7 @@ public class InMemoryBucketStorage implements BucketStorageOperations {
 	private final Set<String> heldObjects = ConcurrentHashMap.newKeySet();
 
 	@Override
-	public OpplastetDokumentFil uploadObject(String objectName, InputStream inputStream, String contentType, String crc32cBase64) {
+	public OpplastetDokumentfil uploadObject(String objectName, InputStream inputStream, String contentType, String crc32cBase64) {
 		try {
 			byte[] bytes = inputStream.readAllBytes();
 			String beregnetCrc32c = base64(bytes);
@@ -30,7 +30,7 @@ public class InMemoryBucketStorage implements BucketStorageOperations {
 						"crc32c-sjekksum av mottatt payload stemmer ikke med Content-Digest crc32c=%s for objectName=%s", crc32cBase64, objectName));
 			}
 			objects.put(objectName, bytes);
-			return new OpplastetDokumentFil(beregnetCrc32c, bytes.length);
+			return new OpplastetDokumentfil(beregnetCrc32c, bytes.length);
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}

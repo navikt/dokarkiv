@@ -241,7 +241,7 @@ class DokumentValidatorTest {
 
 		assertThatExceptionOfType(InputValideringFeiletException.class)
 				.isThrownBy(() -> DokumentValidator.validateDokument(0, dokument))
-				.withMessage("dokumenter[0].dokumentvarianter[].dokumentFilId eller dokumenter[0].dokumentvarianter[].fysiskDokument må være satt");
+				.withMessage("dokumenter[0].dokumentvarianter[].dokumentfilId eller dokumenter[0].dokumentvarianter[].fysiskDokument må være satt");
 	}
 
 	@Test
