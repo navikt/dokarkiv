@@ -791,6 +791,11 @@
       "cluster": "prod-gcp"
     },
     {
+      "app": "tisju",
+      "namespace": "tisju",
+      "cluster": "prod-gcp"
+    },
+    {
       "app": "tilbakekreving-backend",
       "namespace": "tilbake",
       "cluster": "prod-gcp"
@@ -824,6 +829,26 @@
       "app": "inst2",
       "namespace": "team-rocket",
       "cluster": "prod-fss"
+    },
+    {
+      "app": "forsikringer-melding-mottak",
+      "namespace": "forsikringer",
+      "cluster": "prod-gcp"
+    },
+    {
+      "app": "forsikringer-brevutsending",
+      "namespace": "forsikringer",
+      "cluster": "prod-gcp"
+    },
+    {
+      "app": "forsikringer-saksbehandling-backend",
+      "namespace": "forsikringer",
+      "cluster": "prod-gcp"
+    },
+    {
+      "app": "forsikringer-sikkerhetsnett",
+      "namespace": "forsikringer",
+      "cluster": "prod-gcp"
     }
   ]
 }

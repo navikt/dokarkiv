@@ -29,8 +29,7 @@ public class HentJournalsakinfoController {
 
 	@Transactional(readOnly = true)
 	@PostMapping(value = "/finnjournalposter")
-		public FinnJournalposterResponseTo finnJournalposter(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo) {
-
+	public FinnJournalposterResponseTo finnJournalposter(@RequestBody FinnJournalposterRequestTo finnJournalposterRequestTo) {
 		List<String> gsakSakIds = finnJournalposterRequestTo.getGsakSakIds();
 		List<String> psakSakIds = finnJournalposterRequestTo.getPsakSakIds();
 		log.info("rjoark900 finner journalposter med antall_gsak_ids={}, antall_psak_ids={}, request={}.",

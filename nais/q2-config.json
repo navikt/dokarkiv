@@ -865,6 +865,11 @@
       "cluster": "dev-gcp"
     },
     {
+      "app": "tisju",
+      "namespace": "tisju",
+      "cluster": "dev-gcp"
+    },
+    {
       "app": "genie",
       "namespace": "infotek",
       "cluster": "dev-gcp"
