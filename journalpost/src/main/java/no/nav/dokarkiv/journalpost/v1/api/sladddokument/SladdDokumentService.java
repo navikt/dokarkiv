@@ -77,7 +77,9 @@ public class SladdDokumentService {
 		}
 
 		SkjermingTypeCode skjermingType = dokumentInfo.getSkjermingType();
-		sladdDokumentOgLogg(dokumentInfoId, fil, dokumentInfo, relasjoner, skjermingType);
+		Optional<FilDetaljer> eksisterendeSladdetVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET);
+		FilDetaljer sladdetVariant = opprettEllerOppdaterSladdetVariant(fil, eksisterendeSladdetVariant, dokumentInfo);
+		loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant, eksisterendeSladdetVariant.isPresent());
 
 		Optional<FilDetaljer> arkivVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(ARKIV);
 		arkivVariant.ifPresent(variant -> variant.setSkjermingType(skjermingType, MDC.get(MDC_CONSUMER_ID)));
@@ -114,47 +116,27 @@ public class SladdDokumentService {
 		log.info("opphevSladdDokument har fjernet sladding fra dokument med dokumentInfoId={}", dokumentInfoId);
 	}
 
-	private void sladdDokumentOgLogg(long dokumentInfoId, byte[] fil, DokumentInfo dokumentInfo, List<JournalpostDokumentInfoRelasjon> relasjoner, SkjermingTypeCode skjermingType) {
-		if (dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET).isPresent()) {
-			FilDetaljer sladdetVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET).get();
-			DokumentFil existingFil = dokumentFilRepository.findByFilUuid(sladdetVariant.getFilUuid());
-			if (existingFil != null) {
-				existingFil.setFil(fil);
-				sladdetVariant.setFilstorrelse(String.valueOf(fil.length));
-				existingFil.setEndretKildeNavn(MDC.get(MDCConstants.MDC_CONSUMER_ID));
-			} else {
-				sladdetVariant.setFileContent(fil);
-				DokumentFil nyDokumentFil = sladdetVariant.createDokumentFil();
-				dokumentFilRepository.persist(nyDokumentFil);
-			}
-			sladdetVariant.setEndretKildeNavn(MDC.get(MDCConstants.MDC_CONSUMER_ID));
-			relasjoner.stream()
-				.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
-				.distinct()
-				.forEach(journalpostId -> {
-					aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-						.journalpostId(journalpostId)
-						.dokumentInfoId(dokumentInfoId)
-						.hjemmel(enumToString(skjermingType))
-						.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-						.build(), List.of(
-						ArkivElementEndringTO.arkivElementEndringNew(fildetaljerSkjermingTypeVariant(ARKIV), enumToString(skjermingType))
-					));
-					aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-						.journalpostId(journalpostId)
-						.dokumentInfoId(dokumentInfoId)
-						.hjemmel(enumToString(skjermingType))
-						.aksjon(AksjonsTypeCode.SLADD_DOKUMENT)
-						.build(), List.of(
-						ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_FILUUID, sladdetVariant.getFilUuid()),
-						ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_VARIANTFORMAT, SLADDET.name()),
-						ArkivElementEndringTO.arkivElementEndringNew(fildetaljerSkjermingTypeVariant(ARKIV), enumToString(skjermingType))
-					));
-				});
+	private FilDetaljer opprettEllerOppdaterSladdetVariant(byte[] fil, Optional<FilDetaljer> eksisterendeSladdetVariant, DokumentInfo dokumentInfo) {
+		return eksisterendeSladdetVariant
+				.map(variant -> oppdaterSladdetVariant(variant, fil))
+				.orElseGet(() -> opprettSladdetVariant(dokumentInfo, fil));
+	}
+
+	private FilDetaljer oppdaterSladdetVariant(FilDetaljer sladdetVariant, byte[] fil) {
+		DokumentFil eksisterendeFil = dokumentFilRepository.findByFilUuid(sladdetVariant.getFilUuid());
+		String endretKildeNavn = MDC.get(MDC_CONSUMER_ID);
+
+		if (eksisterendeFil != null) {
+			eksisterendeFil.setFil(fil);
+			sladdetVariant.setFilstorrelse(String.valueOf(fil.length));
+			eksisterendeFil.setEndretKildeNavn(endretKildeNavn);
 		} else {
-			FilDetaljer sladdetVariant = opprettSladdetVariant(dokumentInfo, fil);
-			loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant);
+			sladdetVariant.setFileContent(fil);
+			dokumentFilRepository.persist(sladdetVariant.createDokumentFil());
 		}
+
+		sladdetVariant.setEndretKildeNavn(endretKildeNavn);
+		return sladdetVariant;
 	}
 
 	private FilDetaljer opprettSladdetVariant(DokumentInfo dokumentInfo, byte[] fil) {
@@ -228,21 +210,32 @@ public class SladdDokumentService {
 			});
 	}
 
-	private void loggSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType, FilDetaljer sladdetVariant) {
+	private void loggSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType, FilDetaljer sladdetVariant, boolean alleredeSladdet) {
+		ArkivElementEndringTO arkivskjerming = ArkivElementEndringTO.arkivElementEndringNew(
+			fildetaljerSkjermingTypeVariant(ARKIV), enumToString(skjermingType));
+		List<ArkivElementEndringTO> endringer = List.of(
+			ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_FILUUID, sladdetVariant.getFilUuid()),
+			ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_VARIANTFORMAT, SLADDET.name()),
+			arkivskjerming);
+
 		relasjoner.stream()
 			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
 			.distinct()
 			.forEach(journalpostId -> {
+				if (alleredeSladdet) {
+					aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
+						.journalpostId(journalpostId)
+						.dokumentInfoId(dokumentInfoId)
+						.hjemmel(enumToString(skjermingType))
+						.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
+						.build(), List.of(arkivskjerming));
+				}
 				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
 					.journalpostId(journalpostId)
 					.dokumentInfoId(dokumentInfoId)
 					.hjemmel(enumToString(skjermingType))
 					.aksjon(AksjonsTypeCode.SLADD_DOKUMENT)
-					.build(), List.of(
-					ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_FILUUID, sladdetVariant.getFilUuid()),
-					ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_VARIANTFORMAT, SLADDET.name()),
-					ArkivElementEndringTO.arkivElementEndringNew(fildetaljerSkjermingTypeVariant(ARKIV), enumToString(skjermingType))
-				));
+					.build(), endringer);
 			});
 	}
 
