@@ -12,12 +12,17 @@ public interface BucketStorageOperations {
 	/// @param inputStream  Payloaden som skal lastes opp.
 	/// @param contentType  Content-Type til payloaden.
 	/// @param crc32cBase64 Forventet crc32c-sjekksum av payloaden, base64-kodet big-endian.
-	/// @return crc32c-sjekksum og antall bytes for det opplastede objektet.
+	/// @return crc32c-sjekksum, antall bytes, opprettet tidspunkt for det opplastede objektet.
 	/// @throws no.nav.dokarkiv.core.exceptions.InputValideringFeiletException hvis payload ikke matcher crc32cBase64.
 	OpplastetDokumentfil uploadObject(String objectName, InputStream inputStream, String contentType, String crc32cBase64);
 
 	/// Oppretter en kortlivet signert URL for direkte PUT til et objekt.
 	SignertOpplasting signertOpplasting(String objectName, String contentType, String crc32cBase64, long antallBytes, long varighetSekunder);
+
+	///
+	/// @param objectName Navn på objektet som skal hentes
+	/// @return crc32c-sjekksum, antall bytes, opprettet tidspunkt for det opplastede objektet.
+	OpplastetDokumentfil getObjectMetadata(String objectName);
 
 	/// Sjekker i ett batch-kall hvilke objectNames som eksisterer i bucket
 	///

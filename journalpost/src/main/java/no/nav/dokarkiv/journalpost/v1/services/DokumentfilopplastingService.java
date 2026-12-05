@@ -6,6 +6,7 @@ import no.nav.dokarkiv.core.domain.entities.Dokumentfilopplasting;
 import no.nav.dokarkiv.core.exceptions.DokumentfilAlleredeBruktException;
 import no.nav.dokarkiv.core.exceptions.DokumentfilUliktInnholdException;
 import no.nav.dokarkiv.core.exceptions.DokumentfilUnderOpplastingException;
+import no.nav.dokarkiv.core.exceptions.DokumentfilopplastingIkkeFunnetException;
 import no.nav.dokarkiv.core.exceptions.InputValideringFeiletException;
 import no.nav.dokarkiv.core.repository.DokumentfilopplastingRepository;
 import no.nav.dokarkiv.journalpost.v1.validators.Crc32cContentDigest;
@@ -63,6 +64,20 @@ public class DokumentfilopplastingService {
 			throw dokumentfilUnderOpplastingException(eksternDokumentReferanseId);
 		}
 		return eksisterende;
+	}
+
+	@Transactional(readOnly = true)
+	public Dokumentfilopplasting hentOpplasting(UUID dokumentfilId) {
+		return dokumentfilopplastingRepository.findById(dokumentfilId)
+				.orElseThrow(() -> new DokumentfilopplastingIkkeFunnetException(
+						"dokumentfilId=%s finnes ikke i databasen".formatted(dokumentfilId)));
+	}
+
+	@Transactional
+	public Dokumentfilopplasting fullfoerDirekteOpplasting(UUID dokumentfilId, LocalDateTime dokumentfilDatoLastetOpp) {
+		Dokumentfilopplasting dokumentfilopplasting = hentOpplasting(dokumentfilId);
+		dokumentfilopplasting.fullfoerDirekteOpplasting(dokumentfilDatoLastetOpp, MDC.get(MDC_CONSUMER_ID));
+		return dokumentfilopplasting;
 	}
 
 	@Transactional(readOnly = true)

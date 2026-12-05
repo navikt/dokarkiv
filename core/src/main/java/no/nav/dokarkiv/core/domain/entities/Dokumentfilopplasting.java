@@ -136,6 +136,15 @@ public class Dokumentfilopplasting {
 		this.endretKildeNavn = endretKildeNavn;
 	}
 
+	public void fullfoerDirekteOpplasting(LocalDateTime datoLastetOpp, String endretKildeNavn) {
+		if (!erUnderOpplasting()) {
+			throw new IllegalStateException(String.format("dokumentfilId=%s kan ikke fullføres med tilstand=%s", dokumentfilId, tilstand));
+		}
+		this.tilstand = LASTET_OPP;
+		this.datoLastetOpp = datoLastetOpp;
+		this.endretKildeNavn = endretKildeNavn;
+	}
+
 	public boolean harSammeCrc32cSjekksum(byte[] annenCrc32cSjekksum) {
 		return Arrays.equals(this.crc32cSjekksum, annenCrc32cSjekksum);
 	}
