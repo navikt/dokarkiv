@@ -27,6 +27,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import static java.util.function.Predicate.not;
 import static no.nav.dokarkiv.core.MDCConstants.MDC_CONSUMER_ID;
@@ -79,10 +80,10 @@ public class SladdDokumentService {
 		SkjermingTypeCode skjermingType = dokumentInfo.getSkjermingType();
 		Optional<FilDetaljer> eksisterendeSladdetVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET);
 		FilDetaljer sladdetVariant = opprettEllerOppdaterSladdetVariant(fil, eksisterendeSladdetVariant, dokumentInfo);
-		loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant, eksisterendeSladdetVariant.isPresent());
 
-		Optional<FilDetaljer> arkivVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(ARKIV);
-		arkivVariant.ifPresent(variant -> variant.setSkjermingType(skjermingType, MDC.get(MDC_CONSUMER_ID)));
+		List<ArkivElementEndringTO> variantendringer = oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, skjermingType);
+
+		loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant, variantendringer, eksisterendeSladdetVariant.isPresent());
 
 		fjernSkjermingForDokumentInfo(dokumentInfo);
 		fjernSkjermingForJournalposter(relasjoner);
@@ -97,23 +98,60 @@ public class SladdDokumentService {
 
 		List<JournalpostDokumentInfoRelasjon> relasjoner = journalpostDokumentInfoRelasjonRepository.findAllByDokumentInfoDokumentInfoId(dokumentInfoId);
 
-		String sladdetFilUuid = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET)
-			.map(FilDetaljer::getFilUuid)
+		FilDetaljer sladdetVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET)
 			.orElseThrow(() -> new KanIkkeSladdeDokumentException(
 				"Kan ikke oppheve sladding for dokument med dokumentInfoId=%d som ikke er sladdet".formatted(dokumentInfoId)));
 
-		Optional<FilDetaljer> arkivVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(ARKIV);
-		SkjermingTypeCode forrigeArkivSkjerming = arkivVariant.map(FilDetaljer::getSkjermingType).orElse(null);
-		arkivVariant.ifPresent(filDetaljer -> filDetaljer.setSkjermingType(null, MDC.get(MDC_CONSUMER_ID)));
+		SkjermingTypeCode skjermingType = finnSkjermingForOppheving(dokumentInfo);
+		List<ArkivElementEndringTO> variantendringer = oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, null);
+		slettSladdetVariant(dokumentInfo, sladdetVariant);
 
-		boolean sladdetVariantSlettet = slettSladdetVariant(dokumentInfo);
+		loggOpphevSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer);
 
-		loggOpphevSladdDokument(relasjoner, dokumentInfoId, forrigeArkivSkjerming, sladdetFilUuid, sladdetVariantSlettet);
-
-		gjenopprettSkjermingForDokumentInfo(dokumentInfo, forrigeArkivSkjerming);
-		gjenopprettSkjermingForJournalposter(relasjoner, forrigeArkivSkjerming);
+		gjenopprettSkjermingForDokumentInfo(dokumentInfo, skjermingType);
+		gjenopprettSkjermingForJournalposter(relasjoner, skjermingType);
 
 		log.info("opphevSladdDokument har fjernet sladding fra dokument med dokumentInfoId={}", dokumentInfoId);
+	}
+
+	private static SkjermingTypeCode finnSkjermingForOppheving(DokumentInfo dokumentInfo) {
+		if (dokumentInfo.isSkjermet()) {
+			return dokumentInfo.getSkjermingType();
+		}
+
+		Optional<SkjermingTypeCode> arkivSkjerming = dokumentInfo.findFilDetaljerByVariantFormatAdmin(ARKIV)
+			.map(FilDetaljer::getSkjermingType);
+
+		// Ved flere hjemler velger vi bevisst den første vi finner, istedet for å avvise opphevingen.
+		return arkivSkjerming.orElseGet(() -> originalvarianter(dokumentInfo)
+				.filter(FilDetaljer::isSkjermet)
+				.map(FilDetaljer::getSkjermingType)
+				.findFirst()
+				.orElseThrow(() -> new KanIkkeSladdeDokumentException(
+						"Kan ikke oppheve sladding for dokument med dokumentInfoId=%d uten skjermingshjemmel".formatted(dokumentInfo.getDokumentInfoId()))));
+	}
+
+	private static List<ArkivElementEndringTO> oppdaterSkjermingForIkkeSladdedeVarianter(DokumentInfo dokumentInfo, SkjermingTypeCode skjermingType) {
+		String endretKildeNavn = MDC.get(MDC_CONSUMER_ID);
+		List<ArkivElementEndringTO> endringer = new ArrayList<>();
+
+		originalvarianter(dokumentInfo)
+				.filter(variant -> variant.getSkjermingType() != skjermingType)
+				.forEach(variant -> {
+					endringer.add(ArkivElementEndringTO.builder()
+							.arkivElement(fildetaljerSkjermingTypeVariant(variant.getVariantFormat()))
+							.fraVerdi(enumToString(variant.getSkjermingType()))
+							.tilVerdi(enumToString(skjermingType))
+							.build());
+					variant.setSkjermingType(skjermingType, endretKildeNavn);
+				});
+
+		return endringer;
+	}
+
+	private static Stream<FilDetaljer> originalvarianter(DokumentInfo dokumentInfo) {
+		return dokumentInfo.getFildetaljerListe().stream()
+			.filter(variant -> variant.getVariantFormat() != SLADDET);
 	}
 
 	private FilDetaljer opprettEllerOppdaterSladdetVariant(byte[] fil, Optional<FilDetaljer> eksisterendeSladdetVariant, DokumentInfo dokumentInfo) {
@@ -154,13 +192,7 @@ public class SladdDokumentService {
 		return sladdetVariant;
 	}
 
-	private boolean slettSladdetVariant(DokumentInfo dokumentInfo) {
-		Optional<FilDetaljer> sladdetVariantOptional = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET);
-		if (sladdetVariantOptional.isEmpty()) {
-			return false;
-		}
-
-		var sladdetVariant = sladdetVariantOptional.get();
+	private void slettSladdetVariant(DokumentInfo dokumentInfo, FilDetaljer sladdetVariant) {
 		DokumentFil dokumentFil = dokumentFilRepository.findByFilUuid(sladdetVariant.getFilUuid());
 		if (dokumentFil != null) {
 			entityManager.remove(dokumentFil);
@@ -168,7 +200,6 @@ public class SladdDokumentService {
 
 		dokumentInfo.removeFilDetaljer(sladdetVariant);
 		entityManager.remove(sladdetVariant);
-		return true;
 	}
 
 	private void fjernSkjermingForDokumentInfo(DokumentInfo dokumentInfo) {
@@ -210,25 +241,23 @@ public class SladdDokumentService {
 			});
 	}
 
-	private void loggSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType, FilDetaljer sladdetVariant, boolean alleredeSladdet) {
-		ArkivElementEndringTO arkivskjerming = ArkivElementEndringTO.arkivElementEndringNew(
-			fildetaljerSkjermingTypeVariant(ARKIV), enumToString(skjermingType));
-		List<ArkivElementEndringTO> endringer = List.of(
-			ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_FILUUID, sladdetVariant.getFilUuid()),
-			ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_VARIANTFORMAT, SLADDET.name()),
-			arkivskjerming);
+	private void loggSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType, FilDetaljer sladdetVariant, List<ArkivElementEndringTO> variantendringer, boolean alleredeSladdet) {
+		List<ArkivElementEndringTO> endringer = new ArrayList<>();
+		endringer.add(ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_FILUUID, sladdetVariant.getFilUuid()));
+		endringer.add(ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_VARIANTFORMAT, SLADDET.name()));
+		endringer.addAll(variantendringer);
 
 		relasjoner.stream()
 			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
 			.distinct()
 			.forEach(journalpostId -> {
-				if (alleredeSladdet) {
+				if (alleredeSladdet && !variantendringer.isEmpty()) {
 					aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
 						.journalpostId(journalpostId)
 						.dokumentInfoId(dokumentInfoId)
 						.hjemmel(enumToString(skjermingType))
 						.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-						.build(), List.of(arkivskjerming));
+						.build(), variantendringer);
 				}
 				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
 					.journalpostId(journalpostId)
@@ -239,40 +268,35 @@ public class SladdDokumentService {
 			});
 	}
 
-	private void loggOpphevSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode forrigeArkivSkjerming, String sladdetFilUuid, boolean sladdetVariantSlettet) {
+	private void loggOpphevSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType,
+	                                    String sladdetFilUuid, List<ArkivElementEndringTO> variantendringer) {
+		List<ArkivElementEndringTO> endringer = new ArrayList<>(variantendringer);
+		endringer.add(ArkivElementEndringTO.builder()
+			.arkivElement(FILDETALJER_FILUUID)
+			.fraVerdi(sladdetFilUuid)
+			.tilVerdi(null)
+			.build());
+		endringer.add(ArkivElementEndringTO.builder()
+			.arkivElement(FILDETALJER_VARIANTFORMAT)
+			.fraVerdi(SLADDET.name())
+			.tilVerdi(null)
+			.build());
+
 		relasjoner.stream()
 			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
 			.distinct()
 			.forEach(journalpostId -> {
-				List<ArkivElementEndringTO> endringer = new ArrayList<>();
-				endringer.add(ArkivElementEndringTO.builder()
-					.arkivElement(fildetaljerSkjermingTypeVariant(ARKIV))
-					.fraVerdi(enumToString(forrigeArkivSkjerming))
-					.tilVerdi(null)
-					.build());
-				if (sladdetVariantSlettet) {
-					endringer.add(ArkivElementEndringTO.builder()
-						.arkivElement(FILDETALJER_FILUUID)
-						.fraVerdi(sladdetFilUuid)
-						.tilVerdi(null)
-						.build());
-					endringer.add(ArkivElementEndringTO.builder()
-						.arkivElement(FILDETALJER_VARIANTFORMAT)
-						.fraVerdi(SLADDET.name())
-						.tilVerdi(null)
-						.build());
-				}
 				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
 					.journalpostId(journalpostId)
 					.dokumentInfoId(dokumentInfoId)
-					.hjemmel(enumToString(forrigeArkivSkjerming))
+					.hjemmel(enumToString(skjermingType))
 					.aksjon(AksjonsTypeCode.SLADD_DOKUMENT)
 					.build(), endringer);
 			});
 	}
 
 	private void gjenopprettSkjermingForDokumentInfo(DokumentInfo dokumentInfo, SkjermingTypeCode skjermingType) {
-		if (skjermingType == null) {
+		if (dokumentInfo.getSkjermingType() == skjermingType) {
 			return;
 		}
 

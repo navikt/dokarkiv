@@ -1,8 +1,5 @@
 package no.nav.dokarkiv.journalpost.v1.itest;
 
-import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Optional;
 import no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode;
 import no.nav.dokarkiv.core.domain.codes.FilTypeCode;
 import no.nav.dokarkiv.core.domain.codes.SkjermingTypeCode;
@@ -19,15 +16,22 @@ import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Optional;
+
 import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.DOKUMENT_INFO_SKJERMING_TYPE;
 import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.FILDETALJER_FILUUID;
 import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.FILDETALJER_VARIANTFORMAT;
 import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.fildetaljerSkjermingTypeVariant;
+import static no.nav.dokarkiv.core.datautil.FildetaljerTestDataProvider.createFildetaljerFil;
 import static no.nav.dokarkiv.core.domain.codes.VariantFormatCode.ARKIV;
+import static no.nav.dokarkiv.core.domain.codes.VariantFormatCode.PRODUKSJON;
+import static no.nav.dokarkiv.core.domain.codes.VariantFormatCode.SKANNING_META;
 import static no.nav.dokarkiv.core.domain.codes.VariantFormatCode.SLADDET;
+import static no.nav.dokarkiv.core.util.Digest.sha256;
 import static no.nav.dokarkiv.core.util.TestdataFactory.createFerdigstiltJournalpostWithHoveddokument;
 import static no.nav.dokarkiv.core.util.TestdataFactory.createVedleggRelasjon;
-import static no.nav.dokarkiv.core.util.Digest.sha256;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.springframework.http.HttpMethod.POST;
@@ -65,13 +69,21 @@ class SladdDokumentIT extends AbstractJournalpostIT {
 	}
 
 	@Test
-	void skalOppretteSladdetVariantOgSkjermeArkivMedSkjermingFraRelasjon() {
+	void skalSkjermeAlleOriginalvarianterMedHjemmelFraDokumentInfo() {
 		Journalpost journalpost = createFerdigstiltJournalpostWithHoveddokument();
-		JournalpostDokumentInfoRelasjon hoveddokumentRelasjon = journalpost.findHoveddokumentDokumentInfoRelasjon();
-		hoveddokumentRelasjon.getDokumentInfo().setSkjermingType(SkjermingTypeCode.ARK);
+		DokumentInfo dokumentInfo = journalpost.findHoveddokumentDokumentInfoRelasjon().getDokumentInfo();
+		dokumentInfo.setSkjermingType(SkjermingTypeCode.ARK);
+		dokumentInfo.findFilDetaljerByVariantFormatAdmin(PRODUKSJON).orElseThrow().setSkjermingType(SkjermingTypeCode.ARK, "test");
+		FilDetaljer skanningFildetaljer = createFildetaljerFil(FilDetaljer.generateUuid())
+			.filtype(FilTypeCode.XML)
+			.variantFormat(SKANNING_META)
+			.build();
+		skanningFildetaljer.setSkjermingType(SkjermingTypeCode.POL, "test");
+		dokumentInfo.addFilDetaljer(skanningFildetaljer);
 		journalpostTestRepository.persist(journalpost);
+
 		Long journalpostId = journalpost.getJournalpostId();
-		Long dokumentInfoId = hoveddokumentRelasjon.getDokumentInfo().getDokumentInfoId();
+		Long dokumentInfoId = dokumentInfo.getDokumentInfoId();
 
 		commitAndStartNewTransaction();
 
@@ -86,6 +98,7 @@ class SladdDokumentIT extends AbstractJournalpostIT {
 		Optional<FilDetaljer> sladdetVariantOptional = oppdatertDokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET);
 		assertThat(sladdetVariantOptional).isPresent();
 		FilDetaljer sladdetVariant = sladdetVariantOptional.get();
+		assertThat(sladdetVariant.isSkjermet()).isFalse();
 		assertThat(sladdetVariant.getFiltype()).isEqualTo(FilTypeCode.PDF);
 		assertThat(sladdetVariant.getOpprettetKildeNavn()).isEqualTo(KILDENAVN_GOSYS);
 		assertThat(sladdetVariant.getChangeStamp().getCreatedBy()).isEqualTo(NAV_IDENT_SAKSBEHANDLER);
@@ -97,8 +110,23 @@ class SladdDokumentIT extends AbstractJournalpostIT {
 		assertThat(sladdetDokumentFil.getFil()).isEqualTo(SLADDET_FIL);
 		assertThat(sladdetDokumentFil.getOpprettetKildeNavn()).isEqualTo(KILDENAVN_GOSYS);
 
-		assertThat(oppdatertDokumentInfo.findFilDetaljerByVariantFormatAdmin(ARKIV).get().getSkjermingType())
-			.isEqualTo(SkjermingTypeCode.ARK);
+		assertThat(oppdatertDokumentInfo.isSkjermet()).isFalse();
+		assertThat(oppdatertDokumentInfo.getFildetaljerListe())
+				.filteredOn(variant -> variant.getVariantFormat() != SLADDET)
+				.allSatisfy(variant -> {
+					assertThat(variant.isSkjermet()).isTrue();
+					assertThat(variant.getSkjermingType()).isEqualTo(SkjermingTypeCode.ARK);
+				})
+				.extracting(FilDetaljer::getVariantFormat)
+				.containsExactlyInAnyOrder(ARKIV, PRODUKSJON, SKANNING_META);
+		assertThat(oppdatertDokumentInfo.findFilDetaljerByVariantFormatAdmin(PRODUKSJON).orElseThrow().getEndretKildeNavn())
+			.isEqualTo("test");
+		assertThat(oppdatertDokumentInfo.getFildetaljerListe())
+			.filteredOn(variant -> variant.getVariantFormat() == ARKIV || variant.getVariantFormat() == SKANNING_META)
+			.allSatisfy(variant -> {
+				assertThat(variant.getEndretKildeNavn()).isEqualTo(KILDENAVN_GOSYS);
+				assertThat(variant.getChangeStamp().getUpdatedBy()).isEqualTo(NAV_IDENT_SAKSBEHANDLER);
+			});
 
 		List<AksjonsLogg> aksjonsLoggList = aksjonsLoggTestRepository.findAll();
 		assertAksjonsloggEntries(aksjonsLoggList,
@@ -108,6 +136,7 @@ class SladdDokumentIT extends AbstractJournalpostIT {
 			tuple(FILDETALJER_FILUUID, null, sladdetVariant.getFilUuid()),
 			tuple(FILDETALJER_VARIANTFORMAT, null, SLADDET.name()),
 			tuple(fildetaljerSkjermingTypeVariant(ARKIV), null, SkjermingTypeCode.ARK.name()),
+			tuple(fildetaljerSkjermingTypeVariant(SKANNING_META), SkjermingTypeCode.POL.name(), SkjermingTypeCode.ARK.name()),
 			tuple(DOKUMENT_INFO_SKJERMING_TYPE, SkjermingTypeCode.ARK.name(), null));
 	}
 
