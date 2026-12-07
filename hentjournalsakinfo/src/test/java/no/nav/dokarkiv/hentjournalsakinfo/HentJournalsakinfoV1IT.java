@@ -369,12 +369,6 @@ class HentJournalsakinfoV1IT extends AbstractHentjournalsakinfoItest {
 				.expectStatus().isUnauthorized();
 	}
 
-	@Test
-	void shouldRejectBasicAuthentication() {
-		finnJournalposter(createDefaultHeaders())
-				.expectStatus().isUnauthorized();
-	}
-
 	private RestTestClient.ResponseSpec finnJournalposter(HttpHeaders headers) {
 		FinnJournalposterRequestTo request = new FinnJournalposterRequestTo();
 		request.setFraDato("2019-01-01");

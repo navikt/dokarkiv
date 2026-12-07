@@ -5,9 +5,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.MDCConstants;
 import no.nav.dokarkiv.core.NavHeaders;
-import no.nav.dokarkiv.core.util.DecodeUtils;
 import org.slf4j.MDC;
-import org.springframework.http.HttpHeaders;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 import java.util.UUID;
@@ -23,7 +21,6 @@ public class PopulateMDCHandler implements HandlerInterceptor {
 	@Override
 	public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
 		populateCallId(request);
-		populateConsumerId(request);
 		populateUserId(request);
 		return true;
 	}
@@ -55,25 +52,5 @@ public class PopulateMDCHandler implements HandlerInterceptor {
 		}
 		// Fallback
 		MDC.put(MDCConstants.MDC_CALL_ID, UUID.randomUUID().toString());
-	}
-
-	private void populateConsumerId(HttpServletRequest request) {
-		String usernameBasicAuth = getUsernameFromBasicAuth(request);
-		if(isNotBlank(usernameBasicAuth)) {
-			MDC.put(MDCConstants.MDC_CONSUMER_ID, usernameBasicAuth);
-		}
-	}
-
-	private String getUsernameFromBasicAuth(HttpServletRequest request) {
-		String authorizationHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
-		if (isNotBlank(authorizationHeader) && authorizationHeader.startsWith("Basic")) {
-			try {
-				String[] strings = DecodeUtils.decodeBasicAuth(authorizationHeader);
-				return strings[0];
-			} catch (Exception e) {
-				return null;
-			}
-		}
-		return null;
 	}
 }

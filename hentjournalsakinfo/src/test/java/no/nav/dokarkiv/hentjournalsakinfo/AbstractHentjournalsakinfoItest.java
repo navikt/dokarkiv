@@ -4,26 +4,16 @@ import no.nav.dokarkiv.core.AbstractRestIT;
 import no.nav.dokarkiv.core.CoreConfig;
 import no.nav.dokarkiv.core.domain.entities.Journalpost;
 import no.nav.dokarkiv.core.repository.DokumentInfoRepository;
-import no.nav.dokarkiv.core.security.BasicAuthRestInterceptor;
 import no.nav.dokarkiv.core.security.LdapConfig;
 import no.nav.dokarkiv.core.stelvio.RequestContextSetter;
 import no.nav.dokarkiv.core.stelvio.SimpleRequestContext;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureRestTestClient;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.cache.CacheManager;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
-import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.util.Base64;
 import java.util.UUID;
 
 import static no.nav.dokarkiv.core.util.TestDataUtils.KANAL_REFERANSE_ID;
@@ -33,25 +23,13 @@ import static org.springframework.boot.test.context.SpringBootTest.WebEnvironmen
 
 @SpringBootTest(
 		webEnvironment = RANDOM_PORT,
-		classes = {CoreConfig.class, HentJournalsakinfoConfig.class, LdapConfig.class,
-				AbstractHentjournalsakinfoItest.Config.class},
+		classes = {CoreConfig.class, HentJournalsakinfoConfig.class, LdapConfig.class},
 		properties = {"spring.main.allow-bean-definition-overriding=true"}
 )
 @ActiveProfiles({"itest", "wiremock", "ldap"})
 @AutoConfigureRestTestClient
 public abstract class AbstractHentjournalsakinfoItest extends AbstractRestIT {
 
-	@Configuration
-	static class Config {
-		@Bean
-		HandlerInterceptor basicAuthReadAccessRestInterceptor(LdapTemplate ldapTemplate,
-															  CacheManager cacheManager,
-															  @Value("${ldap.basedn}") String baseDn,
-															  @Value("${ldap.serviceuser.basedn}") String serviceuserBaseDn) {
-			// kan ikke teste gruppemedlemskap pga embedded unboundid ldap server ikke støtter det.
-			return new BasicAuthRestInterceptor(baseDn, serviceuserBaseDn, null, ldapTemplate, cacheManager);
-		}
-	}
 
 	protected static final String USERNAME = "srvsaf";
 	protected static final String PASSWORD = "hemmelig";
@@ -76,14 +54,6 @@ public abstract class AbstractHentjournalsakinfoItest extends AbstractRestIT {
 				.userId("itestuser")
 				.componentId("itest")
 				.build());
-	}
-
-	protected HttpHeaders createDefaultHeaders() {
-		String basicAuthHeader = "Basic " + Base64.getEncoder().encodeToString(String.format("%s:%s", USERNAME, PASSWORD).getBytes());
-		HttpHeaders headers = new HttpHeaders();
-		headers.setContentType(MediaType.APPLICATION_JSON);
-		headers.add(HttpHeaders.AUTHORIZATION, basicAuthHeader);
-		return headers;
 	}
 
 	protected Journalpost createUniqueJournalpost() {
