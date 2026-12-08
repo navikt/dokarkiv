@@ -4,10 +4,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import no.nav.dokarkiv.core.MDCConstants;
-import no.nav.dokarkiv.core.aksjonslogg.AksjonsLoggService;
-import no.nav.dokarkiv.core.aksjonslogg.AksjonsLoggTO;
 import no.nav.dokarkiv.core.aksjonslogg.ArkivElementEndringTO;
-import no.nav.dokarkiv.core.domain.codes.AksjonsTypeCode;
 import no.nav.dokarkiv.core.domain.codes.FilTypeCode;
 import no.nav.dokarkiv.core.domain.codes.SkjermingTypeCode;
 import no.nav.dokarkiv.core.domain.entities.DokumentFil;
@@ -32,10 +29,6 @@ import java.util.stream.Stream;
 import static java.util.function.Predicate.not;
 import static no.nav.dokarkiv.core.MDCConstants.MDC_CONSUMER_ID;
 import static no.nav.dokarkiv.core.MDCConstants.MDC_USER_NAME;
-import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.DOKUMENT_INFO_SKJERMING_TYPE;
-import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.FILDETALJER_FILUUID;
-import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.FILDETALJER_VARIANTFORMAT;
-import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.JOURNALPOST_SKJERMING_TYPE;
 import static no.nav.dokarkiv.core.aksjonslogg.ArkivElementConstants.fildetaljerSkjermingTypeVariant;
 import static no.nav.dokarkiv.core.domain.codes.VariantFormatCode.ARKIV;
 import static no.nav.dokarkiv.core.domain.codes.VariantFormatCode.SLADDET;
@@ -49,20 +42,20 @@ public class SladdDokumentService {
 	private final DokumentFilRepository dokumentFilRepository;
 	private final JournalpostDokumentInfoRelasjonRepository journalpostDokumentInfoRelasjonRepository;
 	private final JournalpostRepository journalpostRepository;
-	private final AksjonsLoggService aksjonsLoggService;
+	private final SladdDokumentAksjonslogg aksjonslogg;
 	private final EntityManager entityManager;
 
 	public SladdDokumentService(DokumentInfoRepository dokumentInfoRepository,
 	                            DokumentFilRepository dokumentFilRepository,
 	                            JournalpostDokumentInfoRelasjonRepository journalpostDokumentInfoRelasjonRepository,
 	                            JournalpostRepository journalpostRepository,
-	                            AksjonsLoggService aksjonsLoggService,
+	                            SladdDokumentAksjonslogg aksjonslogg,
 	                            EntityManager entityManager) {
 		this.dokumentInfoRepository = dokumentInfoRepository;
 		this.dokumentFilRepository = dokumentFilRepository;
 		this.journalpostDokumentInfoRelasjonRepository = journalpostDokumentInfoRelasjonRepository;
 		this.journalpostRepository = journalpostRepository;
-		this.aksjonsLoggService = aksjonsLoggService;
+		this.aksjonslogg = aksjonslogg;
 		this.entityManager = entityManager;
 	}
 
@@ -83,7 +76,7 @@ public class SladdDokumentService {
 
 		List<ArkivElementEndringTO> variantendringer = oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, skjermingType);
 
-		loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant, variantendringer, eksisterendeSladdetVariant.isPresent());
+		aksjonslogg.loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer, eksisterendeSladdetVariant.isPresent());
 
 		fjernSkjermingForDokumentInfo(dokumentInfo);
 		fjernSkjermingForJournalposter(relasjoner);
@@ -106,7 +99,7 @@ public class SladdDokumentService {
 		List<ArkivElementEndringTO> variantendringer = fjernSkjermingForIkkeSladdedeVarianter(dokumentInfo);
 		slettSladdetVariant(dokumentInfo, sladdetVariant);
 
-		loggOpphevSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer);
+		aksjonslogg.loggOpphevSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer);
 
 		gjenopprettSkjermingForDokumentInfo(dokumentInfo, skjermingType);
 		gjenopprettSkjermingForJournalposter(relasjoner, skjermingType);
@@ -207,17 +200,7 @@ public class SladdDokumentService {
 	}
 
 	private void fjernSkjermingForDokumentInfo(DokumentInfo dokumentInfo) {
-		SkjermingTypeCode skjermingType = dokumentInfo.getSkjermingType();
-
-		aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-			.dokumentInfoId(dokumentInfo.getDokumentInfoId())
-			.hjemmel(enumToString(skjermingType))
-			.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-			.build(), List.of(ArkivElementEndringTO.builder()
-			.arkivElement(DOKUMENT_INFO_SKJERMING_TYPE)
-			.fraVerdi(enumToString(dokumentInfo.getSkjermingType()))
-			.tilVerdi(null)
-			.build()));
+		aksjonslogg.loggDokumentInfoSkjerming(dokumentInfo.getDokumentInfoId(), dokumentInfo.getSkjermingType(), null);
 		dokumentInfo.setSkjermingType(null);
 		dokumentInfo.setEndretKildeNavn(MDC.get(MDC_CONSUMER_ID));
 	}
@@ -231,71 +214,8 @@ public class SladdDokumentService {
 			.map(Optional::get)
 			.filter(Journalpost::isSkjermet)
 			.forEach(journalpost -> {
-				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-						.journalpostId(journalpost.getJournalpostId())
-						.hjemmel(null)
-						.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-						.build(),
-					List.of(ArkivElementEndringTO.builder()
-						.arkivElement(JOURNALPOST_SKJERMING_TYPE)
-						.fraVerdi(enumToString(journalpost.getSkjermingType()))
-						.tilVerdi(null)
-						.build()));
+				aksjonslogg.loggJournalpostSkjerming(journalpost.getJournalpostId(), journalpost.getSkjermingType(), null);
 				journalpost.setSkjermingType(null, MDC.get(MDC_CONSUMER_ID), MDC.get(MDC_USER_NAME));
-			});
-	}
-
-	private void loggSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType, FilDetaljer sladdetVariant, List<ArkivElementEndringTO> variantendringer, boolean alleredeSladdet) {
-		List<ArkivElementEndringTO> endringer = new ArrayList<>();
-		endringer.add(ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_FILUUID, sladdetVariant.getFilUuid()));
-		endringer.add(ArkivElementEndringTO.arkivElementEndringNew(FILDETALJER_VARIANTFORMAT, SLADDET.name()));
-		endringer.addAll(variantendringer);
-
-		relasjoner.stream()
-			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
-			.distinct()
-			.forEach(journalpostId -> {
-				if (alleredeSladdet && !variantendringer.isEmpty()) {
-					aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-						.journalpostId(journalpostId)
-						.dokumentInfoId(dokumentInfoId)
-						.hjemmel(enumToString(skjermingType))
-						.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-						.build(), variantendringer);
-				}
-				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-					.journalpostId(journalpostId)
-					.dokumentInfoId(dokumentInfoId)
-					.hjemmel(enumToString(skjermingType))
-					.aksjon(AksjonsTypeCode.SLADD_DOKUMENT)
-					.build(), endringer);
-			});
-	}
-
-	private void loggOpphevSladdDokument(List<JournalpostDokumentInfoRelasjon> relasjoner, long dokumentInfoId, SkjermingTypeCode skjermingType,
-	                                    String sladdetFilUuid, List<ArkivElementEndringTO> variantendringer) {
-		List<ArkivElementEndringTO> endringer = new ArrayList<>(variantendringer);
-		endringer.add(ArkivElementEndringTO.builder()
-			.arkivElement(FILDETALJER_FILUUID)
-			.fraVerdi(sladdetFilUuid)
-			.tilVerdi(null)
-			.build());
-		endringer.add(ArkivElementEndringTO.builder()
-			.arkivElement(FILDETALJER_VARIANTFORMAT)
-			.fraVerdi(SLADDET.name())
-			.tilVerdi(null)
-			.build());
-
-		relasjoner.stream()
-			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
-			.distinct()
-			.forEach(journalpostId -> {
-				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-					.journalpostId(journalpostId)
-					.dokumentInfoId(dokumentInfoId)
-					.hjemmel(enumToString(skjermingType))
-					.aksjon(AksjonsTypeCode.SLADD_DOKUMENT)
-					.build(), endringer);
 			});
 	}
 
@@ -304,15 +224,7 @@ public class SladdDokumentService {
 			return;
 		}
 
-		aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-			.dokumentInfoId(dokumentInfo.getDokumentInfoId())
-			.hjemmel(enumToString(skjermingType))
-			.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-			.build(), List.of(ArkivElementEndringTO.builder()
-			.arkivElement(DOKUMENT_INFO_SKJERMING_TYPE)
-			.fraVerdi(null)
-			.tilVerdi(enumToString(skjermingType))
-			.build()));
+		aksjonslogg.loggDokumentInfoSkjerming(dokumentInfo.getDokumentInfoId(), null, skjermingType);
 		dokumentInfo.setSkjermingType(skjermingType);
 		dokumentInfo.setEndretKildeNavn(MDC.get(MDC_CONSUMER_ID));
 	}
@@ -331,16 +243,7 @@ public class SladdDokumentService {
 			.filter(not(Journalpost::isSkjermet))
 			.filter(SladdDokumentService::journalpostHarKunSkjermedeRelasjoner)
 			.forEach(journalpost -> {
-				aksjonsLoggService.validateAndSaveAksjonsLogg(AksjonsLoggTO.builder()
-						.journalpostId(journalpost.getJournalpostId())
-						.hjemmel(null)
-						.aksjon(AksjonsTypeCode.ENDRE_SKJERMING)
-						.build(),
-					List.of(ArkivElementEndringTO.builder()
-						.arkivElement(JOURNALPOST_SKJERMING_TYPE)
-						.fraVerdi(null)
-						.tilVerdi(enumToString(skjermingType))
-						.build()));
+				aksjonslogg.loggJournalpostSkjerming(journalpost.getJournalpostId(), null, skjermingType);
 				journalpost.setSkjermingType(skjermingType, MDC.get(MDC_CONSUMER_ID), MDC.get(MDC_USER_NAME));
 			});
 	}
