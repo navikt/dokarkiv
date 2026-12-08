@@ -102,8 +102,8 @@ public class SladdDokumentService {
 			.orElseThrow(() -> new KanIkkeSladdeDokumentException(
 				"Kan ikke oppheve sladding for dokument med dokumentInfoId=%d som ikke er sladdet".formatted(dokumentInfoId)));
 
-		SkjermingTypeCode skjermingType = finnSkjermingForOppheving(dokumentInfo);
-		List<ArkivElementEndringTO> variantendringer = oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, null);
+		SkjermingTypeCode skjermingType = finnSkjermingstypeForOppheving(dokumentInfo);
+		List<ArkivElementEndringTO> variantendringer = fjernSkjermingForIkkeSladdedeVarianter(dokumentInfo);
 		slettSladdetVariant(dokumentInfo, sladdetVariant);
 
 		loggOpphevSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer);
@@ -114,7 +114,11 @@ public class SladdDokumentService {
 		log.info("opphevSladdDokument har fjernet sladding fra dokument med dokumentInfoId={}", dokumentInfoId);
 	}
 
-	private static SkjermingTypeCode finnSkjermingForOppheving(DokumentInfo dokumentInfo) {
+	private static List<ArkivElementEndringTO> fjernSkjermingForIkkeSladdedeVarianter(DokumentInfo dokumentInfo) {
+		return oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, null);
+	}
+
+	private static SkjermingTypeCode finnSkjermingstypeForOppheving(DokumentInfo dokumentInfo) {
 		if (dokumentInfo.isSkjermet()) {
 			return dokumentInfo.getSkjermingType();
 		}
@@ -123,7 +127,7 @@ public class SladdDokumentService {
 			.map(FilDetaljer::getSkjermingType);
 
 		// Ved flere hjemler velger vi bevisst den første vi finner, istedet for å avvise opphevingen.
-		return arkivSkjerming.orElseGet(() -> originalvarianter(dokumentInfo)
+		return arkivSkjerming.orElseGet(() -> ikkeSladdedeVarianter(dokumentInfo)
 				.filter(FilDetaljer::isSkjermet)
 				.map(FilDetaljer::getSkjermingType)
 				.findFirst()
@@ -135,7 +139,7 @@ public class SladdDokumentService {
 		String endretKildeNavn = MDC.get(MDC_CONSUMER_ID);
 		List<ArkivElementEndringTO> endringer = new ArrayList<>();
 
-		originalvarianter(dokumentInfo)
+		ikkeSladdedeVarianter(dokumentInfo)
 				.filter(variant -> variant.getSkjermingType() != skjermingType)
 				.forEach(variant -> {
 					endringer.add(ArkivElementEndringTO.builder()
@@ -149,7 +153,7 @@ public class SladdDokumentService {
 		return endringer;
 	}
 
-	private static Stream<FilDetaljer> originalvarianter(DokumentInfo dokumentInfo) {
+	private static Stream<FilDetaljer> ikkeSladdedeVarianter(DokumentInfo dokumentInfo) {
 		return dokumentInfo.getFildetaljerListe().stream()
 			.filter(variant -> variant.getVariantFormat() != SLADDET);
 	}
