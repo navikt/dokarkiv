@@ -64,6 +64,7 @@ public class GjenaapneSakRequest {
 					* EKSPERTBISTAND
 					* WATSON
 					* SPEIL
+					* GRUNN_OG_HJELP
 					""",
 			example = "AO01", requiredMode = REQUIRED
 	)

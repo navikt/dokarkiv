@@ -70,6 +70,7 @@ public class Sak {
 					* EKSPERTBISTAND
 					* WATSON
 					* SPEIL
+					* GRUNN_OG_HJELP
 
 					Skal kun settes dersom sakstype = FAGSAK.
 					""",
