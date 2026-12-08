@@ -29,6 +29,7 @@ import java.util.stream.IntStream;
 
 import static java.net.HttpURLConnection.HTTP_BAD_REQUEST;
 import static java.util.concurrent.TimeUnit.SECONDS;
+import static no.nav.dokarkiv.core.CoreConfig.ZONEID_NORGE;
 import static org.springframework.http.HttpHeaders.CONTENT_LENGTH;
 
 /// Laster opp dokumentfiler til dokarkivmellomlager i Google Cloud Storage.
@@ -55,7 +56,9 @@ public class DokarkivMellomlagerBucketStorage implements BucketStorageOperations
 					.setCrc32c(crc32cBase64)
 					.build();
 			Blob blob = storage.createFrom(blobInfo, inputStream, BlobWriteOption.crc32cMatch());
-			return new OpplastetDokumentfil(blob.getCrc32c(), blob.getSize());
+			return new OpplastetDokumentfil(blob.getCrc32c(),
+					blob.getSize(),
+					blob.getCreateTimeOffsetDateTime().atZoneSameInstant(ZONEID_NORGE).toLocalDateTime());
 		} catch (StorageException e) {
 			if (erCrc32cMismatch(e)) {
 				throw new InputValideringFeiletException(String.format(
@@ -94,6 +97,18 @@ public class DokarkivMellomlagerBucketStorage implements BucketStorageOperations
 		} catch (RuntimeException | java.net.URISyntaxException e) {
 			throw new DokarkivTechnicalException(String.format("Feilet ved generering av signert opplastings-URL for objectName=%s", objectName), e);
 		}
+	}
+
+	@Override
+	public OpplastetDokumentfil getObjectMetadata(String objectName) {
+		BlobId blobId = BlobId.of(bucket, objectName);
+		Blob blob = storage.get(blobId);
+		if (blob == null) {
+			return null;
+		}
+		return new OpplastetDokumentfil(blob.getCrc32c(),
+				blob.getSize(),
+				blob.getCreateTimeOffsetDateTime().atZoneSameInstant(ZONEID_NORGE).toLocalDateTime());
 	}
 
 	@Override

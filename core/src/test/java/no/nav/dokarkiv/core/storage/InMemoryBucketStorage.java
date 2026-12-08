@@ -6,6 +6,10 @@ import no.nav.dokarkiv.core.exceptions.InputValideringFeiletException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +34,7 @@ public class InMemoryBucketStorage implements BucketStorageOperations {
 						"crc32c-sjekksum av mottatt payload stemmer ikke med Content-Digest crc32c=%s for objectName=%s", crc32cBase64, objectName));
 			}
 			objects.put(objectName, bytes);
-			return new OpplastetDokumentfil(beregnetCrc32c, bytes.length);
+			return new OpplastetDokumentfil(beregnetCrc32c, bytes.length, LocalDateTime.now());
 		} catch (IOException e) {
 			throw new UncheckedIOException(e);
 		}
@@ -39,6 +43,16 @@ public class InMemoryBucketStorage implements BucketStorageOperations {
 	@Override
 	public SignertOpplasting signertOpplasting(String objectName, String contentType, String crc32cBase64, long antallBytes, long varighetSekunder) {
 		return new SignertOpplasting(java.net.URI.create("https://storage.test.invalid/" + objectName));
+	}
+
+	@Override
+	public OpplastetDokumentfil getObjectMetadata(String objectName) {
+		byte[] bytes = objects.get(objectName);
+		if(bytes == null) {
+			return null;
+		}
+		String beregnetCrc32c = base64(bytes);
+		return new OpplastetDokumentfil(beregnetCrc32c, bytes.length, LocalDateTime.now());
 	}
 
 	@Override
