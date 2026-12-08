@@ -1,15 +1,11 @@
 package no.nav.dokarkiv.core.security;
 
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cache.CacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.ldap.core.LdapTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.web.servlet.HandlerInterceptor;
 
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 
@@ -36,14 +32,5 @@ public class SecurityRestConfig {
 		httpSecurity.sessionManagement(configurer ->
 				configurer.sessionCreationPolicy(STATELESS));
 		return httpSecurity.build();
-	}
-
-	@Bean
-	HandlerInterceptor basicAuthReadAccessRestInterceptor(LdapTemplate ldapTemplate,
-														  CacheManager cacheManager,
-														  @Value("${ldap.basedn}") String baseDn,
-														  @Value("${ldap.serviceuser.basedn}") String serviceuserBaseDn,
-														  @Value("${auth.group.lesetilgang.joark}") String authReadRequiredMemberOf) {
-		return new BasicAuthRestInterceptor(baseDn, serviceuserBaseDn, authReadRequiredMemberOf, ldapTemplate, cacheManager);
 	}
 }

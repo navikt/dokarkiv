@@ -7,10 +7,8 @@ import no.nav.security.token.support.core.configuration.MultiIssuerConfiguration
 import no.nav.security.token.support.core.context.TokenValidationContextHolder;
 import no.nav.security.token.support.spring.api.EnableJwtTokenValidation;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.core.annotation.AnnotationAwareOrderComparator;
 import org.springframework.web.servlet.HandlerExceptionResolver;
-import org.springframework.web.servlet.HandlerInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
@@ -25,7 +23,6 @@ public class RestWebMvcConfig implements WebMvcConfigurer {
 	private final TokenValidationContextHolder tokenValidationContextHolder;
 	private final MultiIssuerConfiguration multiIssuerConfiguration;
 	private final AzureAdGraphService azureAdGraphService;
-	private final HandlerInterceptor basicAuthReadAccessRestInterceptor;
 	private final MeterRegistry meterRegistry;
 	private final DokarkivProperties dokarkivProperties;
 
@@ -34,12 +31,10 @@ public class RestWebMvcConfig implements WebMvcConfigurer {
 							MultiIssuerConfiguration multiIssuerConfiguration,
 							AzureAdGraphService azureAdGraphService,
 							DokarkivProperties dokarkivProperties,
-							@Lazy HandlerInterceptor basicAuthReadAccessRestInterceptor,
 							MeterRegistry meterRegistry) {
 		this.tokenValidationContextHolder = tokenValidationContextHolder;
 		this.multiIssuerConfiguration = multiIssuerConfiguration;
 		this.azureAdGraphService = azureAdGraphService;
-		this.basicAuthReadAccessRestInterceptor = basicAuthReadAccessRestInterceptor;
 		this.meterRegistry = meterRegistry;
 		this.dokarkivProperties = dokarkivProperties;
 	}
@@ -48,10 +43,7 @@ public class RestWebMvcConfig implements WebMvcConfigurer {
 	public void addInterceptors(InterceptorRegistry registry) {
 
 		registry.addInterceptor(new ClearMDCHandler())
-				.addPathPatterns("/rest/**", "/hentjournalsakinfo/**");
-
-		registry.addInterceptor(basicAuthReadAccessRestInterceptor)
-				.addPathPatterns("/hentjournalsakinfo/**");
+				.addPathPatterns("/rest/**");
 
 		registry.addInterceptor(new SporingHandlerInterceptor(tokenValidationContextHolder, multiIssuerConfiguration, meterRegistry, azureAdGraphService))
 				.addPathPatterns("/rest/**");
@@ -69,7 +61,7 @@ public class RestWebMvcConfig implements WebMvcConfigurer {
 						"/rest/journalpostapi/v1/journalpost/*/splitt");
 
 		registry.addInterceptor(new PopulateMDCHandler())
-				.addPathPatterns("/rest/**", "/hentjournalsakinfo/**");
+				.addPathPatterns("/rest/**");
 	}
 
 	@Override
