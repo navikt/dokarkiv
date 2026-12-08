@@ -38,10 +38,6 @@ public class FullfoerDokumentfilopplastingService {
 			throw new DokumentfilIkkeLastetOppException("dokumentfilId=%s finnes ikke i dokarkivmellomlager".formatted(dokumentfilId));
 		}
 
-		Dokumentfilopplasting dokumentfilopplasting = dokumentfilopplastingService.hentOpplasting(dokumentfilId);
-		if(!dokumentfilopplasting.erUnderOpplasting()) {
-			return FullfoerDokumentfilopplastingResult.fra(TEKNISK_RETRY, dokumentfilopplasting);
-		}
 		Dokumentfilopplasting fullfoert = dokumentfilopplastingService.fullfoerDirekteOpplasting(dokumentfilId, opplastetDokumentfil.datoLastetOpp());
 		return FullfoerDokumentfilopplastingResult.fra(LASTET_OPP, fullfoert);
 	}

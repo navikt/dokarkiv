@@ -46,6 +46,8 @@ import static org.springframework.http.MediaType.APPLICATION_PROBLEM_JSON;
 class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 
 	private static final byte[] FIL = "Dokumentinnhold".getBytes(UTF_8);
+	public static final String PATH_FULLFOER = "fullfoer";
+	public static final String PATH_INITIER = "initier";
 
 	@Autowired
 	private InMemoryBucketStorage dokarkivMellomlagerBucketStorage;
@@ -62,7 +64,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 		var initiert = initier();
 		lastOpp(initiert.dokumentfilId());
 
-		var response = restTemplate.exchange(apiDokumentFilPath(initiert.dokumentfilId().toString(), "fullfoer"),
+		var response = restTemplate.exchange(apiDokumentFilPath(initiert.dokumentfilId().toString(), PATH_FULLFOER),
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), FullfoerDokumentfilopplastingResponse.class);
 
 		assertThat(response.getStatusCode()).isEqualTo(OK);
@@ -93,7 +95,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 		assertThat(lagret.getOpplastingUrl()).isEqualTo(initiert.opplasting().url().toString());
 		assertThat(dokarkivMellomlagerBucketStorage.isHeld(body.dokumentfilId().toString())).isFalse();
 
-		var retry = restTemplate.exchange(apiDokumentFilPath(body.dokumentfilId().toString(), "fullfoer"),
+		var retry = restTemplate.exchange(apiDokumentFilPath(body.dokumentfilId().toString(), PATH_FULLFOER),
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), String.class);
 		assertThat(retry.getStatusCode()).isEqualTo(OK);
 		assertThat(retry.getHeaders().getContentType()).isEqualTo(APPLICATION_JSON);
@@ -107,12 +109,12 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 
 	@ParameterizedTest
 	@CsvSource({
-			"ugyldig, false", "ugyldig, true",
-			"1z-1-1-1-1, false", "1z-1-1-1-1, true",
-			"41ff35f0-dae9-41f8-80b0-4137592c16ca-extra, false", "41ff35f0-dae9-41f8-80b0-4137592c16ca-extra, true"
+			"ugyldig",
+			"1z-1-1-1-1",
+			"41ff35f0-dae9-41f8-80b0-4137592c16ca-extra"
 	})
 	void shouldReturnBadRequestForInvalidUuid(String dokumentfilId) {
-		String path = apiDokumentFilPath(dokumentfilId, "fullfoer");
+		String path = apiDokumentFilPath(dokumentfilId, PATH_FULLFOER);
 		var response = restTemplate.exchange(path,
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), String.class);
 		assertProblemResponse(response, BAD_REQUEST, path, "dokumentfilId i path må være en gyldig UUID");
@@ -122,7 +124,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 	@Test
 	void shouldReturnNotFoundForUnknownUuid() {
 		UUID dokumentfilId = UUID.randomUUID();
-		String path = apiDokumentFilPath(dokumentfilId.toString(), "fullfoer");
+		String path = apiDokumentFilPath(dokumentfilId.toString(), PATH_FULLFOER);
 		var response = restTemplate.exchange(path,
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), String.class);
 		assertProblemResponse(response, NOT_FOUND, path, "dokumentfilId=%s finnes ikke i databasen".formatted(dokumentfilId));
@@ -132,7 +134,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 	void shouldReturnConflictWithoutChangingMetadataWhenObjectIsMissing() {
 		var initiert = initier();
 		var foer = dokumentfilopplastingTestRepository.findById(initiert.dokumentfilId()).orElseThrow();
-		String path = apiDokumentFilPath(initiert.dokumentfilId().toString(), "fullfoer");
+		String path = apiDokumentFilPath(initiert.dokumentfilId().toString(), PATH_FULLFOER);
 		var response = restTemplate.exchange(path,
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), String.class);
 		assertProblemResponse(response, CONFLICT, path,
@@ -154,7 +156,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 		var foer = dokumentfilopplastingTestRepository.findById(opplasting.getDokumentfilId()).orElseThrow();
 
 		for (int i = 0; i < 2; i++) {
-			var response = restTemplate.exchange(apiDokumentFilPath(opplasting.getDokumentfilId().toString(), "fullfoer"),
+			var response = restTemplate.exchange(apiDokumentFilPath(opplasting.getDokumentfilId().toString(), PATH_FULLFOER),
 					POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), FullfoerDokumentfilopplastingResponse.class);
 			assertThat(response.getStatusCode()).isEqualTo(OK);
 			assertThat(response.getBody().tilstand()).hasToString(tilstand.name());
@@ -179,7 +181,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 		commitAndStartNewTransaction();
 		lastOpp(opplasting.getDokumentfilId());
 
-		var response = restTemplate.exchange(apiDokumentFilPath(opplasting.getDokumentfilId().toString().toUpperCase(java.util.Locale.ROOT), "fullfoer"),
+		var response = restTemplate.exchange(apiDokumentFilPath(opplasting.getDokumentfilId().toString().toUpperCase(java.util.Locale.ROOT), PATH_FULLFOER),
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), FullfoerDokumentfilopplastingResponse.class);
 		assertThat(response.getStatusCode()).isEqualTo(OK);
 		assertThat(response.getBody().tilstand()).hasToString("LASTET_OPP");
@@ -197,7 +199,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 		opplasting.setTilstand(DokumentfilopplastingTilstand.FEILET);
 		dokumentfilopplastingTestRepository.persist(opplasting);
 		commitAndStartNewTransaction();
-		var response = restTemplate.exchange(apiDokumentFilPath(opplasting.getDokumentfilId().toString(), "fullfoer"),
+		var response = restTemplate.exchange(apiDokumentFilPath(opplasting.getDokumentfilId().toString(), PATH_FULLFOER),
 				POST, new HttpEntity<>(createHeadersWithClientCredentialToken()), FullfoerDokumentfilopplastingResponse.class);
 		assertThat(response.getStatusCode()).isEqualTo(OK);
 		assertThat(response.getBody().stoerrelse()).isNull();
@@ -207,7 +209,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 	@Test
 	void shouldRequireAuthentication() {
 		var initiert = initier();
-		var response = restTemplate.exchange(apiDokumentFilPath(initiert.dokumentfilId().toString(), "fullfoer"),
+		var response = restTemplate.exchange(apiDokumentFilPath(initiert.dokumentfilId().toString(), PATH_FULLFOER),
 				POST, HttpEntity.EMPTY, String.class);
 		assertThat(response.getStatusCode()).isEqualTo(UNAUTHORIZED);
 		commitAndStartNewTransaction();
@@ -218,7 +220,7 @@ class FullfoerDokumentfilopplastingIT extends AbstractJournalpostIT {
 	private InitierDokumentfilopplastingResponse initier() {
 		HttpHeaders headers = createHeadersWithClientCredentialToken();
 		headers.set("Idempotency-Key", UUID.randomUUID().toString());
-		var response = restTemplate.exchange(apiDokumentFilPath("initier"), POST,
+		var response = restTemplate.exchange(apiDokumentFilPath(PATH_INITIER), POST,
 				new HttpEntity<>(new InitierDokumentfilopplastingRequest(APPLICATION_PDF_VALUE, FIL.length, Crc32c.base64(FIL)), headers),
 				InitierDokumentfilopplastingResponse.class);
 		assertThat(response.getStatusCode()).isEqualTo(CREATED);
