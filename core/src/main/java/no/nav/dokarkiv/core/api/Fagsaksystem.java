@@ -53,5 +53,7 @@ public enum Fagsaksystem {
     /// Arbeidsgiver kan sende inn søknad om tilskudd til EKSPERTBISTAND og se svaret på søknaden.
     EKSPERTBISTAND,
     /// Fagsystem for sykepenger
-    SPEIL
+    SPEIL,
+    /// Grunnstønad og hjelpestønad
+    GRUNN_OG_HJELP,
 }
