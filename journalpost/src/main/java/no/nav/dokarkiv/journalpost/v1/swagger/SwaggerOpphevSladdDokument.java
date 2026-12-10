@@ -15,14 +15,16 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Documented
 @Operation(
-	summary = """
-	Fjerner sladding fra et dokument som er sladdet, og alle journalposter dokumentet er knyttet til
-	gitt at de journalpostene ikke har andre sladdede dokumenter
-	"""
+	summary = "Opphev sladding av et dokument",
+	operationId = "opphevSladdDokument",
+	description = """
+		Sletter `SLADDET` og nullstiller skjermingen på alle gjenværende filvarianter.
+		Skjermingen gjenopprettes på dokumentinfo og på uskjermede, tilknyttede journalposter der alle dokumentene er skjermet.
+		"""
 )
 @ApiResponses(value = {
-	@ApiResponse(responseCode = "204", description = "Sladdingen ble fjernet"),
-	@ApiResponse(responseCode = "400", description = "Dokumentet er ikke sladdet så sladding kan ikke oppheves", content = @Content),
+	@ApiResponse(responseCode = "204", description = "Sladdingen ble fjernet", content = @Content),
+	@ApiResponse(responseCode = "400", description = "Dokumentet er ikke sladdet eller mangler skjermingshjemmel", content = @Content),
 	@ApiResponse(responseCode = "401", description = "Konsument har ikke tilgang til å kalle tjenesten.", content = @Content),
 	@ApiResponse(responseCode = "403", description = "Konsument har ikke tilgang til å kalle tjenesten", content = @Content),
 	@ApiResponse(responseCode = "404", description = "Dokumentet finnes ikke eller er utilgjengelig", content = @Content),
