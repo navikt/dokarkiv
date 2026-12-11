@@ -68,6 +68,7 @@ public class AvsluttSakRequest {
 					* WATSON
 					* SPEIL
 					* GRUNN_OG_HJELP
+					* FORTUNA
 
 					Skal kun settes dersom sakstype = FAGSAK.
 					""",

@@ -55,5 +55,7 @@ public enum Fagsaksystem {
     /// Fagsystem for sykepenger
     SPEIL,
     /// Grunnstønad og hjelpestønad
-    GRUNN_OG_HJELP
+    GRUNN_OG_HJELP,
+    /// Fagsystem for saksbehandling av frivillig yrkesskadetrygd og sykepengeforsikring (forsikringer)
+    FORTUNA
 }
