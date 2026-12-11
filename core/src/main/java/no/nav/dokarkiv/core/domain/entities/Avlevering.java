@@ -15,7 +15,6 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import net.minidev.json.annotate.JsonIgnore;
 import no.nav.dokarkiv.core.domain.AbstractPersistentDomainObject;
 import no.nav.dokarkiv.core.domain.codes.AvleveringStatusCode;
 
@@ -44,7 +43,7 @@ public class Avlevering extends AbstractPersistentDomainObject {
 			generator = AVLEVERING_SEQ_GENERATOR
 	)
 	@SequenceGenerator(name = AVLEVERING_SEQ_GENERATOR,
-			sequenceName = "T_AVLEVERING_SEQ", allocationSize = 1
+			sequenceName = "T_AVLEVERING_SEQ"
 	)
 	@Column(name = "avlevering_id", nullable = false)
 	private Long avleveringId;
@@ -60,4 +59,19 @@ public class Avlevering extends AbstractPersistentDomainObject {
 	@Column(name = "k_avlevering_status", nullable = false, length = 128)
 	private AvleveringStatusCode avleveringStatusCode;
 
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+
+		if (!(o instanceof Avlevering other))
+			return false;
+
+		return avleveringId != null &&
+				avleveringId.equals(other.avleveringId);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }

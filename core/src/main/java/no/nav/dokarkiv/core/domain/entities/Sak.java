@@ -1,6 +1,5 @@
 package no.nav.dokarkiv.core.domain.entities;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,7 +13,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import lombok.ToString;
 import no.nav.dokarkiv.core.domain.codes.AvleveringStatusCode;
 import no.nav.dokarkiv.core.domain.codes.KassasjonStatusCode;
 import no.nav.dokarkiv.core.domain.codes.SakStatusCode;
@@ -108,4 +106,20 @@ public class Sak {
 	@Builder.Default
 	@OneToMany(mappedBy = "sak")
 	private Set<AvleveringSakRelasjon> avleveringSakRelasjon = new HashSet<>();
+
+	@Override
+	public boolean equals(Object o) {
+		if (this == o) return true;
+
+		if (!(o instanceof Sak other))
+			return false;
+
+		return sakId != null &&
+				sakId.equals(other.sakId);
+	}
+
+	@Override
+	public int hashCode() {
+		return getClass().hashCode();
+	}
 }
