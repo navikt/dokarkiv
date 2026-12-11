@@ -1473,6 +1473,33 @@ public class OppdaterJournalpostIT extends AbstractJournalpostIT {
 						"nyNokkel", "nyVerdi"));
 	}
 
+	@Test
+	void shouldUpdateTilleggsopplysningerAndOverwriteExistingNokkelWhenDuplikatInputNokkel() {
+		Journalpost journalpost = buildAndCommit(buildJournalpost(U, FS)
+				.tilleggsopplysninger(Map.of(
+						"duplikat", "eksisterendeVerdi")));
+		Long journalpostId = journalpost.getJournalpostId();
+
+		OppdaterJournalpostRequest request = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("duplikat", "nyVerdi1"),
+						new Tilleggsopplysning("duplikat", "nyVerdi2")))
+				.build();
+
+		HttpEntity<OppdaterJournalpostRequest> requestHttpEntity = new HttpEntity<>(request, oidcHeaders());
+
+		ResponseEntity<OppdaterJournalpostResponse> responseEntity = restTemplate.exchange(apiJournalpostPath(journalpostId.toString()), PUT, requestHttpEntity, OppdaterJournalpostResponse.class);
+
+		assertThat(responseEntity.getStatusCode()).isEqualTo(OK);
+		assertThat(responseEntity.getBody().getJournalpostId()).isEqualTo(journalpostId.toString());
+
+		Journalpost oppdatertJP = journalpostTestRepository.findById(journalpostId).get();
+		assertThat(oppdatertJP.getTilleggsopplysninger())
+				.containsExactlyInAnyOrderEntriesOf(Map.of(
+						"duplikat", "nyVerdi2"
+				));
+	}
+
 	private OppdaterJournalpostRequest createPutOppdaterJournalpostRequestWithDokumentInfoId(Long dokumentInfoId) {
 		return OppdaterJournalpostRequest.builder()
 				.avsenderMottaker(AvsenderMottaker.builder()

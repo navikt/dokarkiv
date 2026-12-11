@@ -167,6 +167,25 @@ public class JournalpostUpdaterTest {
 						"nyNokkel", "nyVerdi"));
 	}
 
+	@Test
+	void shouldCreateTilleggsopplysningerWhenDuplicateKeyInRequest() {
+		journalpost = createEnkelJournalpost();
+
+		oppdaterJournalpostRequest = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("duplikat", "nyVerdi1"),
+						new Tilleggsopplysning("duplikat", "nyVerdi2")))
+				.build();
+
+		ChangeTracker tracker = updater.updateFields(journalpost, oppdaterJournalpostRequest);
+
+		assertThat(tracker.isEndretFlagg()).isTrue();
+		assertThat(journalpost.getTilleggsopplysninger())
+				.containsExactlyInAnyOrderEntriesOf(Map.of(
+						"duplikat", "nyVerdi2"
+				));
+	}
+
 	@ParameterizedTest
 	@NullAndEmptySource
 	void shouldNotChangeTilleggsopplysningerForNullOrEmptyInput(List<Tilleggsopplysning> tilleggsopplysninger) {
