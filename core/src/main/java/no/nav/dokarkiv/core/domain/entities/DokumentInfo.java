@@ -42,6 +42,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static jakarta.persistence.CascadeType.DETACH;
 import static jakarta.persistence.CascadeType.MERGE;
@@ -367,6 +368,15 @@ public class DokumentInfo extends AbstractPersistentVersionedDomainObjectWithKil
 		return fildetaljerListe.stream()
 				.filter(filDetaljer -> variantFormat.equals(filDetaljer.getVariantFormat()))
 				.findAny();
+	}
+
+	/**
+	 * Returnerer alle fildetaljer unntatt varianten med format {@link VariantFormatCode#SLADDET}.
+	 * Skjermede varianter er inkludert.
+	 */
+	public Stream<FilDetaljer> findAllFilDetaljerExceptSladdet() {
+		return fildetaljerListe.stream()
+				.filter(variant -> variant.getVariantFormat() != SLADDET);
 	}
 
 	/**
