@@ -1,20 +1,15 @@
 package no.nav.dokarkiv.journalpost.v1.api.sladddokument;
 
-import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
-import no.nav.dokarkiv.core.MDCConstants;
 import no.nav.dokarkiv.core.aksjonslogg.ArkivElementEndringTO;
-import no.nav.dokarkiv.core.domain.codes.FilTypeCode;
 import no.nav.dokarkiv.core.domain.codes.SkjermingTypeCode;
-import no.nav.dokarkiv.core.domain.entities.DokumentFil;
 import no.nav.dokarkiv.core.domain.entities.DokumentInfo;
 import no.nav.dokarkiv.core.domain.entities.FilDetaljer;
 import no.nav.dokarkiv.core.domain.entities.Journalpost;
 import no.nav.dokarkiv.core.domain.entities.JournalpostDokumentInfoRelasjon;
 import no.nav.dokarkiv.core.exceptions.DokumentInfoIkkeFunnetException;
 import no.nav.dokarkiv.core.exceptions.KanIkkeSladdeDokumentException;
-import no.nav.dokarkiv.core.repository.DokumentFilRepository;
 import no.nav.dokarkiv.core.repository.DokumentInfoRepository;
 import no.nav.dokarkiv.core.repository.JournalpostDokumentInfoRelasjonRepository;
 import no.nav.dokarkiv.core.repository.JournalpostRepository;
@@ -39,24 +34,21 @@ import static no.nav.dokarkiv.core.util.ConverterUtils.enumToString;
 public class SladdDokumentService {
 
 	private final DokumentInfoRepository dokumentInfoRepository;
-	private final DokumentFilRepository dokumentFilRepository;
 	private final JournalpostDokumentInfoRelasjonRepository journalpostDokumentInfoRelasjonRepository;
 	private final JournalpostRepository journalpostRepository;
-	private final SladdDokumentAksjonslogg aksjonslogg;
-	private final EntityManager entityManager;
+	private final SladdDokumentAksjonslogg sladdDokumentAksjonslogg;
+	private final SladdetVariantService sladdetVariant;
 
-	public SladdDokumentService(DokumentInfoRepository dokumentInfoRepository,
-	                            DokumentFilRepository dokumentFilRepository,
-	                            JournalpostDokumentInfoRelasjonRepository journalpostDokumentInfoRelasjonRepository,
-	                            JournalpostRepository journalpostRepository,
-	                            SladdDokumentAksjonslogg aksjonslogg,
-	                            EntityManager entityManager) {
+	SladdDokumentService(DokumentInfoRepository dokumentInfoRepository,
+	                     JournalpostDokumentInfoRelasjonRepository journalpostDokumentInfoRelasjonRepository,
+	                     JournalpostRepository journalpostRepository,
+	                     SladdDokumentAksjonslogg sladdDokumentAksjonslogg,
+	                     SladdetVariantService sladdetVariant) {
 		this.dokumentInfoRepository = dokumentInfoRepository;
-		this.dokumentFilRepository = dokumentFilRepository;
 		this.journalpostDokumentInfoRelasjonRepository = journalpostDokumentInfoRelasjonRepository;
 		this.journalpostRepository = journalpostRepository;
-		this.aksjonslogg = aksjonslogg;
-		this.entityManager = entityManager;
+		this.sladdDokumentAksjonslogg = sladdDokumentAksjonslogg;
+		this.sladdetVariant = sladdetVariant;
 	}
 
 	@Transactional
@@ -64,19 +56,19 @@ public class SladdDokumentService {
 		DokumentInfo dokumentInfo = dokumentInfoRepository.findById(dokumentInfoId)
 			.orElseThrow(() -> new DokumentInfoIkkeFunnetException(dokumentInfoId));
 
-		List<JournalpostDokumentInfoRelasjon> relasjoner = journalpostDokumentInfoRelasjonRepository.findAllByDokumentInfoDokumentInfoId(dokumentInfoId);
 		if (!dokumentInfo.isSkjermet()) {
 			throw new KanIkkeSladdeDokumentException(
-				"Kan ikke sladde dokument med dokumentInfoId=%d som ikke er skjermet".formatted(dokumentInfoId));
+					"Kan ikke sladde dokument med dokumentInfoId=%d som ikke er skjermet".formatted(dokumentInfoId));
 		}
 
+		List<JournalpostDokumentInfoRelasjon> relasjoner = journalpostDokumentInfoRelasjonRepository.findAllByDokumentInfoDokumentInfoId(dokumentInfoId);
+
 		SkjermingTypeCode skjermingType = dokumentInfo.getSkjermingType();
-		Optional<FilDetaljer> eksisterendeSladdetVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET);
-		FilDetaljer sladdetVariant = opprettEllerOppdaterSladdetVariant(fil, eksisterendeSladdetVariant, dokumentInfo);
+		SladdetVariantService.Resultat resultat = sladdetVariant.opprettEllerOppdater(dokumentInfo, fil);
 
 		List<ArkivElementEndringTO> variantendringer = oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, skjermingType);
 
-		aksjonslogg.loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer, eksisterendeSladdetVariant.isPresent());
+		sladdDokumentAksjonslogg.loggSladdDokument(relasjoner, dokumentInfoId, skjermingType, resultat.filUuid(), variantendringer, resultat.alleredeSladdet());
 
 		fjernSkjermingForDokumentInfo(dokumentInfo);
 		fjernSkjermingForJournalposter(relasjoner);
@@ -91,24 +83,20 @@ public class SladdDokumentService {
 
 		List<JournalpostDokumentInfoRelasjon> relasjoner = journalpostDokumentInfoRelasjonRepository.findAllByDokumentInfoDokumentInfoId(dokumentInfoId);
 
-		FilDetaljer sladdetVariant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET)
+		FilDetaljer variant = dokumentInfo.findFilDetaljerByVariantFormatAdmin(SLADDET)
 			.orElseThrow(() -> new KanIkkeSladdeDokumentException(
 				"Kan ikke oppheve sladding for dokument med dokumentInfoId=%d som ikke er sladdet".formatted(dokumentInfoId)));
 
 		SkjermingTypeCode skjermingType = finnSkjermingstypeForOppheving(dokumentInfo);
 		List<ArkivElementEndringTO> variantendringer = fjernSkjermingForIkkeSladdedeVarianter(dokumentInfo);
-		slettSladdetVariant(dokumentInfo, sladdetVariant);
+		sladdetVariant.slett(dokumentInfo, variant);
 
-		aksjonslogg.loggOpphevSladdDokument(relasjoner, dokumentInfoId, skjermingType, sladdetVariant.getFilUuid(), variantendringer);
+		sladdDokumentAksjonslogg.loggOpphevSladdDokument(relasjoner, dokumentInfoId, skjermingType, variant.getFilUuid(), variantendringer);
 
 		gjenopprettSkjermingForDokumentInfo(dokumentInfo, skjermingType);
 		gjenopprettSkjermingForJournalposter(relasjoner, skjermingType);
 
 		log.info("opphevSladdDokument har fjernet sladding fra dokument med dokumentInfoId={}", dokumentInfoId);
-	}
-
-	private static List<ArkivElementEndringTO> fjernSkjermingForIkkeSladdedeVarianter(DokumentInfo dokumentInfo) {
-		return oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, null);
 	}
 
 	private static SkjermingTypeCode finnSkjermingstypeForOppheving(DokumentInfo dokumentInfo) {
@@ -120,7 +108,7 @@ public class SladdDokumentService {
 			.map(FilDetaljer::getSkjermingType);
 
 		// Ved flere hjemler velger vi bevisst den første vi finner, istedet for å avvise opphevingen.
-		return arkivSkjerming.orElseGet(() -> ikkeSladdedeVarianter(dokumentInfo)
+		return arkivSkjerming.orElseGet(() -> dokumentInfo.findAllFilDetaljerExceptSladdet()
 				.filter(FilDetaljer::isSkjermet)
 				.map(FilDetaljer::getSkjermingType)
 				.findFirst()
@@ -132,7 +120,7 @@ public class SladdDokumentService {
 		String endretKildeNavn = MDC.get(MDC_CONSUMER_ID);
 		List<ArkivElementEndringTO> endringer = new ArrayList<>();
 
-		ikkeSladdedeVarianter(dokumentInfo)
+		dokumentInfo.findAllFilDetaljerExceptSladdet()
 				.filter(variant -> variant.getSkjermingType() != skjermingType)
 				.forEach(variant -> {
 					endringer.add(ArkivElementEndringTO.builder()
@@ -146,75 +134,21 @@ public class SladdDokumentService {
 		return endringer;
 	}
 
-	private static Stream<FilDetaljer> ikkeSladdedeVarianter(DokumentInfo dokumentInfo) {
-		return dokumentInfo.getFildetaljerListe().stream()
-			.filter(variant -> variant.getVariantFormat() != SLADDET);
-	}
-
-	private FilDetaljer opprettEllerOppdaterSladdetVariant(byte[] fil, Optional<FilDetaljer> eksisterendeSladdetVariant, DokumentInfo dokumentInfo) {
-		return eksisterendeSladdetVariant
-				.map(variant -> oppdaterSladdetVariant(variant, fil))
-				.orElseGet(() -> opprettSladdetVariant(dokumentInfo, fil));
-	}
-
-	private FilDetaljer oppdaterSladdetVariant(FilDetaljer sladdetVariant, byte[] fil) {
-		DokumentFil eksisterendeFil = dokumentFilRepository.findByFilUuid(sladdetVariant.getFilUuid());
-		String endretKildeNavn = MDC.get(MDC_CONSUMER_ID);
-
-		if (eksisterendeFil != null) {
-			eksisterendeFil.setFil(fil);
-			sladdetVariant.setFilstorrelse(String.valueOf(fil.length));
-			eksisterendeFil.setEndretKildeNavn(endretKildeNavn);
-		} else {
-			sladdetVariant.setFileContent(fil);
-			dokumentFilRepository.persist(sladdetVariant.createDokumentFil());
-		}
-
-		sladdetVariant.setEndretKildeNavn(endretKildeNavn);
-		return sladdetVariant;
-	}
-
-	private FilDetaljer opprettSladdetVariant(DokumentInfo dokumentInfo, byte[] fil) {
-		FilDetaljer sladdetVariant = FilDetaljer.builder()
-			.filUuid(FilDetaljer.generateUuid())
-			.filtype(FilTypeCode.PDF)
-			.variantFormat(SLADDET)
-			.fileContent(fil)
-			.dokumentInfo(dokumentInfo)
-			.build();
-		sladdetVariant.setOpprettetKildeNavn(MDC.get(MDCConstants.MDC_CONSUMER_ID));
-
-		dokumentInfo.addFilDetaljer(sladdetVariant);
-		dokumentFilRepository.persist(sladdetVariant.createDokumentFil());
-		return sladdetVariant;
-	}
-
-	private void slettSladdetVariant(DokumentInfo dokumentInfo, FilDetaljer sladdetVariant) {
-		DokumentFil dokumentFil = dokumentFilRepository.findByFilUuid(sladdetVariant.getFilUuid());
-		if (dokumentFil != null) {
-			entityManager.remove(dokumentFil);
-		}
-
-		dokumentInfo.removeFilDetaljer(sladdetVariant);
-		entityManager.remove(sladdetVariant);
+	private static List<ArkivElementEndringTO> fjernSkjermingForIkkeSladdedeVarianter(DokumentInfo dokumentInfo) {
+		return oppdaterSkjermingForIkkeSladdedeVarianter(dokumentInfo, null);
 	}
 
 	private void fjernSkjermingForDokumentInfo(DokumentInfo dokumentInfo) {
-		aksjonslogg.loggDokumentInfoSkjerming(dokumentInfo.getDokumentInfoId(), dokumentInfo.getSkjermingType(), null);
+		sladdDokumentAksjonslogg.loggDokumentInfoSkjerming(dokumentInfo.getDokumentInfoId(), dokumentInfo.getSkjermingType(), null);
 		dokumentInfo.setSkjermingType(null);
 		dokumentInfo.setEndretKildeNavn(MDC.get(MDC_CONSUMER_ID));
 	}
 
 	private void fjernSkjermingForJournalposter(List<JournalpostDokumentInfoRelasjon> relasjoner) {
-		relasjoner.stream()
-			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
-			.distinct()
-			.map(journalpostRepository::fetchByIdWithJournalpostDokumentInfoRelasjoner)
-			.filter(Optional::isPresent)
-			.map(Optional::get)
+		finnTilknyttedeJournalposter(relasjoner)
 			.filter(Journalpost::isSkjermet)
 			.forEach(journalpost -> {
-				aksjonslogg.loggJournalpostSkjerming(journalpost.getJournalpostId(), journalpost.getSkjermingType(), null);
+				sladdDokumentAksjonslogg.loggJournalpostSkjerming(journalpost.getJournalpostId(), journalpost.getSkjermingType(), null);
 				journalpost.setSkjermingType(null, MDC.get(MDC_CONSUMER_ID), MDC.get(MDC_USER_NAME));
 			});
 	}
@@ -224,7 +158,7 @@ public class SladdDokumentService {
 			return;
 		}
 
-		aksjonslogg.loggDokumentInfoSkjerming(dokumentInfo.getDokumentInfoId(), null, skjermingType);
+		sladdDokumentAksjonslogg.loggDokumentInfoSkjerming(dokumentInfo.getDokumentInfoId(), null, skjermingType);
 		dokumentInfo.setSkjermingType(skjermingType);
 		dokumentInfo.setEndretKildeNavn(MDC.get(MDC_CONSUMER_ID));
 	}
@@ -234,18 +168,21 @@ public class SladdDokumentService {
 			return;
 		}
 
-		relasjoner.stream()
-			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
-			.distinct()
-			.map(journalpostRepository::fetchByIdWithJournalpostDokumentInfoRelasjoner)
-			.filter(Optional::isPresent)
-			.map(Optional::get)
+		finnTilknyttedeJournalposter(relasjoner)
 			.filter(not(Journalpost::isSkjermet))
 			.filter(SladdDokumentService::journalpostHarKunSkjermedeRelasjoner)
 			.forEach(journalpost -> {
-				aksjonslogg.loggJournalpostSkjerming(journalpost.getJournalpostId(), null, skjermingType);
+				sladdDokumentAksjonslogg.loggJournalpostSkjerming(journalpost.getJournalpostId(), null, skjermingType);
 				journalpost.setSkjermingType(skjermingType, MDC.get(MDC_CONSUMER_ID), MDC.get(MDC_USER_NAME));
 			});
+	}
+
+	private Stream<Journalpost> finnTilknyttedeJournalposter(List<JournalpostDokumentInfoRelasjon> relasjoner) {
+		return relasjoner.stream()
+			.map(JournalpostDokumentInfoRelasjon::getJournalpostId)
+			.distinct()
+			.map(journalpostRepository::fetchByIdWithJournalpostDokumentInfoRelasjoner)
+			.flatMap(Optional::stream);
 	}
 
 	private static boolean journalpostHarKunSkjermedeRelasjoner(Journalpost journalpost) {
