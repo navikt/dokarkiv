@@ -15,16 +15,13 @@ import no.nav.dokarkiv.core.repository.BrukerRepository;
 import no.nav.dokarkiv.journalpost.v1.api.BrukerIdType;
 import no.nav.dokarkiv.journalpost.v1.api.OppdaterDistribusjonsinfoRequest;
 import no.nav.dokarkiv.journalpost.v1.api.OppdaterJournalpostRequest;
-import no.nav.dokarkiv.journalpost.v1.api.Tilleggsopplysning;
 import org.slf4j.MDC;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
-import java.util.List;
-import java.util.Map;
+import java.util.HashMap;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import static no.nav.dokarkiv.core.CoreConfig.ZONEID_NORGE;
 import static no.nav.dokarkiv.core.MDCConstants.MDC_CONSUMER_ID;
@@ -159,11 +156,17 @@ public class JournalpostUpdater {
 	}
 
 	private void updateTilleggsopplysninger(Journalpost journalpost, OppdaterJournalpostRequest oppdaterJournalpostRequest, ChangeTracker endret) {
-		if (oppdaterJournalpostRequest.getTilleggsopplysninger() != null && !oppdaterJournalpostRequest.getTilleggsopplysninger()
-				.isEmpty()) {
-			journalpost.setTilleggsopplysninger(mapTilleggsopplysninger(oppdaterJournalpostRequest.getTilleggsopplysninger()));
-			endret.setEndretFlagg(true);
+		var nyeTilleggsopplysninger = oppdaterJournalpostRequest.getTilleggsopplysninger();
+		if (nyeTilleggsopplysninger == null || nyeTilleggsopplysninger.isEmpty()) {
+			return;
 		}
+
+		if (journalpost.getTilleggsopplysninger() == null) {
+			journalpost.setTilleggsopplysninger(new HashMap<>());
+		}
+		nyeTilleggsopplysninger.forEach(tilleggsopplysning -> journalpost.getTilleggsopplysninger()
+				.put(tilleggsopplysning.getNokkel(), tilleggsopplysning.getVerdi()));
+		endret.setEndretFlagg(true);
 	}
 
 	private void updateBehandlingstema(Journalpost journalpost, OppdaterJournalpostRequest oppdaterJournalpostRequest, ChangeTracker endret) {
@@ -188,11 +191,6 @@ public class JournalpostUpdater {
 			endret.add(JOURNALPOST_FAGOMRADE, journalpost.getFagomrade().name(), oppdaterJournalpostRequest.getTema());
 			journalpost.setFagomrade(FagomradeCode.valueOf(oppdaterJournalpostRequest.getTema()));
 		}
-	}
-
-	private Map<String, String> mapTilleggsopplysninger(List<Tilleggsopplysning> tilleggsopplysninger) {
-		return tilleggsopplysninger.stream()
-				.collect(Collectors.toMap(Tilleggsopplysning::getNokkel, Tilleggsopplysning::getVerdi));
 	}
 
 	private void updateTittel(Journalpost journalpost, OppdaterJournalpostRequest oppdaterJournalpostRequest, ChangeTracker endret) {
