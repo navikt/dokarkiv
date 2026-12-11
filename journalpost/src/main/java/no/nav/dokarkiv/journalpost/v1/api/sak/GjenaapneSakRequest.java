@@ -65,6 +65,7 @@ public class GjenaapneSakRequest {
 					* WATSON
 					* SPEIL
 					* GRUNN_OG_HJELP
+					* FORTUNA
 					""",
 			example = "AO01", requiredMode = REQUIRED
 	)
