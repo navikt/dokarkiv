@@ -1,17 +1,19 @@
 package no.nav.dokarkiv.journalpost.v1.util.oppdaterjournalpost;
 
-import no.nav.dokarkiv.core.domain.codes.JournalpostTypeCode;
 import no.nav.dokarkiv.core.domain.codes.JournalStatusCode;
+import no.nav.dokarkiv.core.domain.codes.JournalpostTypeCode;
 import no.nav.dokarkiv.core.domain.entities.Journalpost;
 import no.nav.dokarkiv.core.exceptions.UgyldigAksjonsLoggException;
 import no.nav.dokarkiv.core.repository.BrukerRepository;
 import no.nav.dokarkiv.journalpost.v1.api.OppdaterDistribusjonsinfoRequest;
 import no.nav.dokarkiv.journalpost.v1.api.OppdaterJournalpostRequest;
+import no.nav.dokarkiv.journalpost.v1.api.Tilleggsopplysning;
 import no.nav.dokarkiv.journalpost.v1.util.TestUtils;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -19,6 +21,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static no.nav.dokarkiv.core.CoreConfig.ZONEID_NORGE;
 import static no.nav.dokarkiv.core.domain.codes.JournalStatusCode.E;
@@ -118,6 +123,84 @@ public class JournalpostUpdaterTest {
 
 		assertEquals(DATO_MOTTATT_1, journalpost.getMottattDato());
 		assertEquals(JournalpostTypeCode.I, journalpost.getJournalposttype());
+	}
+
+	@Test
+	void shouldAddAllTilleggsopplysningerWhenJournalpostHasNone() {
+		journalpost = createEnkelJournalpost();
+		journalpost.setTilleggsopplysninger(new HashMap<>());
+		oppdaterJournalpostRequest = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("nyNokkel", "nyVerdi"),
+						new Tilleggsopplysning("annenNokkel", "annenVerdi")))
+				.build();
+
+		ChangeTracker tracker = updater.updateFields(journalpost, oppdaterJournalpostRequest);
+
+		assertThat(tracker.isEndretFlagg()).isTrue();
+		assertThat(journalpost.getTilleggsopplysninger()).containsExactlyInAnyOrderEntriesOf(Map.of(
+				"nyNokkel", "nyVerdi",
+				"annenNokkel", "annenVerdi"));
+	}
+
+	@Test
+	void shouldMergeTilleggsopplysningerAndOverwriteExistingNokkel() {
+		journalpost = createEnkelJournalpost();
+		var eksisterendeTilleggsopplysninger = new HashMap<>(Map.of(
+				"beholdes", "eksisterendeVerdi",
+				"overskrives", "gammelVerdi"));
+		journalpost.setTilleggsopplysninger(eksisterendeTilleggsopplysninger);
+		oppdaterJournalpostRequest = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("overskrives", "nyVerdi"),
+						new Tilleggsopplysning("nyNokkel", "nyVerdi")))
+				.build();
+
+		ChangeTracker tracker = updater.updateFields(journalpost, oppdaterJournalpostRequest);
+
+		assertThat(tracker.isEndretFlagg()).isTrue();
+		assertThat(journalpost.getTilleggsopplysninger())
+				.isSameAs(eksisterendeTilleggsopplysninger)
+				.containsExactlyInAnyOrderEntriesOf(Map.of(
+						"beholdes", "eksisterendeVerdi",
+						"overskrives", "nyVerdi",
+						"nyNokkel", "nyVerdi"));
+	}
+
+	@Test
+	void shouldCreateTilleggsopplysningerWhenDuplicateKeyInRequest() {
+		journalpost = createEnkelJournalpost();
+
+		oppdaterJournalpostRequest = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("duplikat", "nyVerdi1"),
+						new Tilleggsopplysning("duplikat", "nyVerdi2")))
+				.build();
+
+		ChangeTracker tracker = updater.updateFields(journalpost, oppdaterJournalpostRequest);
+
+		assertThat(tracker.isEndretFlagg()).isTrue();
+		assertThat(journalpost.getTilleggsopplysninger())
+				.containsExactlyInAnyOrderEntriesOf(Map.of(
+						"duplikat", "nyVerdi2"
+				));
+	}
+
+	@ParameterizedTest
+	@NullAndEmptySource
+	void shouldNotChangeTilleggsopplysningerForNullOrEmptyInput(List<Tilleggsopplysning> tilleggsopplysninger) {
+		journalpost = createEnkelJournalpost();
+		var eksisterendeTilleggsopplysninger = new HashMap<>(Map.of("nokkel", "verdi"));
+		journalpost.setTilleggsopplysninger(eksisterendeTilleggsopplysninger);
+		oppdaterJournalpostRequest = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(tilleggsopplysninger)
+				.build();
+
+		ChangeTracker tracker = updater.updateFields(journalpost, oppdaterJournalpostRequest);
+
+		assertThat(tracker.isEndretFlagg()).isFalse();
+		assertThat(journalpost.getTilleggsopplysninger()).isSameAs(eksisterendeTilleggsopplysninger)
+				.containsExactlyEntriesOf(Map.of("nokkel", "verdi"));
 	}
 
 	@ParameterizedTest

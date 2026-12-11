@@ -1,6 +1,8 @@
 package no.nav.dokarkiv.journalpost.v1.itest;
 
 import no.nav.dokarkiv.core.NavHeaders;
+import no.nav.dokarkiv.core.api.Fagsaksystem;
+import no.nav.dokarkiv.core.api.Sakstype;
 import no.nav.dokarkiv.core.domain.codes.AvsenderMottakerIdTypeCode;
 import no.nav.dokarkiv.core.domain.codes.FagomradeCode;
 import no.nav.dokarkiv.core.domain.codes.FagsystemCode;
@@ -16,11 +18,9 @@ import no.nav.dokarkiv.journalpost.v1.api.AvsenderMottakerIdType;
 import no.nav.dokarkiv.journalpost.v1.api.Bruker;
 import no.nav.dokarkiv.journalpost.v1.api.BrukerIdType;
 import no.nav.dokarkiv.journalpost.v1.api.DokumentInfo;
-import no.nav.dokarkiv.core.api.Fagsaksystem;
 import no.nav.dokarkiv.journalpost.v1.api.OppdaterJournalpostRequest;
 import no.nav.dokarkiv.journalpost.v1.api.OppdaterJournalpostResponse;
 import no.nav.dokarkiv.journalpost.v1.api.Sak;
-import no.nav.dokarkiv.core.api.Sakstype;
 import no.nav.dokarkiv.journalpost.v1.api.Tilleggsopplysning;
 import no.nav.dokarkiv.journalpost.v1.util.TestUtils;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +38,7 @@ import org.springframework.http.ResponseEntity;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -48,6 +49,12 @@ import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.verify;
 import static java.lang.Long.parseLong;
 import static java.lang.String.format;
+import static no.nav.dokarkiv.core.api.Fagsaksystem.AO01;
+import static no.nav.dokarkiv.core.api.Fagsaksystem.DAGPENGER;
+import static no.nav.dokarkiv.core.api.Fagsaksystem.KELVIN;
+import static no.nav.dokarkiv.core.api.Fagsaksystem.PP01;
+import static no.nav.dokarkiv.core.api.Sakstype.FAGSAK;
+import static no.nav.dokarkiv.core.api.Sakstype.GENERELL_SAK;
 import static no.nav.dokarkiv.core.datautil.BrukerTestDataProvider.createBruker;
 import static no.nav.dokarkiv.core.datautil.JournalpostTestDataProvider.INNHOLD;
 import static no.nav.dokarkiv.core.datautil.JournalpostTestDataProvider.buildJournalpost;
@@ -57,20 +64,18 @@ import static no.nav.dokarkiv.core.domain.codes.BrukerTypeCode.ORGANISASJON;
 import static no.nav.dokarkiv.core.domain.codes.BrukerTypeCode.PERSON;
 import static no.nav.dokarkiv.core.domain.codes.FagsystemCode.FS22;
 import static no.nav.dokarkiv.core.domain.codes.JournalStatusCode.FL;
+import static no.nav.dokarkiv.core.domain.codes.JournalStatusCode.FS;
 import static no.nav.dokarkiv.core.domain.codes.JournalStatusCode.J;
 import static no.nav.dokarkiv.core.domain.codes.JournalStatusCode.M;
 import static no.nav.dokarkiv.core.domain.codes.JournalpostTypeCode.I;
 import static no.nav.dokarkiv.core.domain.codes.JournalpostTypeCode.N;
+import static no.nav.dokarkiv.core.domain.codes.JournalpostTypeCode.U;
 import static no.nav.dokarkiv.journalpost.v1.api.Arkivsaksystem.GSAK;
 import static no.nav.dokarkiv.journalpost.v1.api.AvsenderMottakerIdType.HPRNR;
 import static no.nav.dokarkiv.journalpost.v1.api.BrukerIdType.AKTOERID;
 import static no.nav.dokarkiv.journalpost.v1.api.BrukerIdType.ORGNR;
-import static no.nav.dokarkiv.core.api.Fagsaksystem.AO01;
-import static no.nav.dokarkiv.core.api.Fagsaksystem.DAGPENGER;
-import static no.nav.dokarkiv.core.api.Fagsaksystem.KELVIN;
-import static no.nav.dokarkiv.core.api.Fagsaksystem.PP01;
-import static no.nav.dokarkiv.core.api.Sakstype.FAGSAK;
-import static no.nav.dokarkiv.core.api.Sakstype.GENERELL_SAK;
+import static no.nav.dokarkiv.journalpost.v1.util.TestDataUtils.createFagsak;
+import static no.nav.dokarkiv.journalpost.v1.util.TestDataUtils.createGenerellSak;
 import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.AKTOER_ID;
 import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.AVSENDER_ID_PERSON;
 import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.BRUKER_ID_ORGANISASJON;
@@ -84,8 +89,6 @@ import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.TEMA_PEN;
 import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.TEMA_SYM;
 import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.TEMA_TIL;
 import static no.nav.dokarkiv.journalpost.v1.util.TestUtils.TEMA_UFO;
-import static no.nav.dokarkiv.journalpost.v1.util.TestDataUtils.createFagsak;
-import static no.nav.dokarkiv.journalpost.v1.util.TestDataUtils.createGenerellSak;
 import static no.nav.dokarkiv.journalpost.v1.util.oppdaterjournalpost.AvsenderMottakerUpdater.DELETE_MARKER;
 import static no.nav.dokarkiv.journalpost.v1.validators.CommonValidator.SKJULT_TITTEL;
 import static no.nav.dokarkiv.journalpost.v1.validators.OppdaterJournalpostValidator.LOVLIGE_INNSYNSKODER;
@@ -1439,6 +1442,62 @@ public class OppdaterJournalpostIT extends AbstractJournalpostIT {
 
 		assertThat(responseEntity.getStatusCode()).isEqualTo(BAD_REQUEST);
 		assertThat(responseEntity.getBody()).contains(format("overstyrInnsynsregler må være en av følgende verdier: null eller %s. Mottatt: %s", LOVLIGE_INNSYNSKODER, innsynCode));
+	}
+
+	@Test
+	void shouldMergeTilleggsopplysningerAndOverwriteExistingNokkel() {
+		Journalpost journalpost = buildAndCommit(buildJournalpost(U, FS)
+				.tilleggsopplysninger(Map.of(
+						"beholdes", "eksisterendeVerdi",
+						"overskrives", "gammelVerdi")));
+		Long journalpostId = journalpost.getJournalpostId();
+
+		OppdaterJournalpostRequest request = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("overskrives", "nyVerdi"),
+						new Tilleggsopplysning("nyNokkel", "nyVerdi")))
+				.build();
+
+		HttpEntity<OppdaterJournalpostRequest> requestHttpEntity = new HttpEntity<>(request, oidcHeaders());
+
+		ResponseEntity<OppdaterJournalpostResponse> responseEntity = restTemplate.exchange(apiJournalpostPath(journalpostId.toString()), PUT, requestHttpEntity, OppdaterJournalpostResponse.class);
+
+		assertThat(responseEntity.getStatusCode()).isEqualTo(OK);
+		assertThat(responseEntity.getBody().getJournalpostId()).isEqualTo(journalpostId.toString());
+
+		Journalpost oppdatertJP = journalpostTestRepository.findById(journalpostId).get();
+		assertThat(oppdatertJP.getTilleggsopplysninger())
+				.containsExactlyInAnyOrderEntriesOf(Map.of(
+						"beholdes", "eksisterendeVerdi",
+						"overskrives", "nyVerdi",
+						"nyNokkel", "nyVerdi"));
+	}
+
+	@Test
+	void shouldUpdateTilleggsopplysningerAndOverwriteExistingNokkelWhenDuplikatInputNokkel() {
+		Journalpost journalpost = buildAndCommit(buildJournalpost(U, FS)
+				.tilleggsopplysninger(Map.of(
+						"duplikat", "eksisterendeVerdi")));
+		Long journalpostId = journalpost.getJournalpostId();
+
+		OppdaterJournalpostRequest request = OppdaterJournalpostRequest.builder()
+				.tilleggsopplysninger(List.of(
+						new Tilleggsopplysning("duplikat", "nyVerdi1"),
+						new Tilleggsopplysning("duplikat", "nyVerdi2")))
+				.build();
+
+		HttpEntity<OppdaterJournalpostRequest> requestHttpEntity = new HttpEntity<>(request, oidcHeaders());
+
+		ResponseEntity<OppdaterJournalpostResponse> responseEntity = restTemplate.exchange(apiJournalpostPath(journalpostId.toString()), PUT, requestHttpEntity, OppdaterJournalpostResponse.class);
+
+		assertThat(responseEntity.getStatusCode()).isEqualTo(OK);
+		assertThat(responseEntity.getBody().getJournalpostId()).isEqualTo(journalpostId.toString());
+
+		Journalpost oppdatertJP = journalpostTestRepository.findById(journalpostId).get();
+		assertThat(oppdatertJP.getTilleggsopplysninger())
+				.containsExactlyInAnyOrderEntriesOf(Map.of(
+						"duplikat", "nyVerdi2"
+				));
 	}
 
 	private OppdaterJournalpostRequest createPutOppdaterJournalpostRequestWithDokumentInfoId(Long dokumentInfoId) {
