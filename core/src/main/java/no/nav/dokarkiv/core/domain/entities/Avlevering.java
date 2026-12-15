@@ -15,7 +15,7 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import no.nav.dokarkiv.core.domain.AbstractPersistentDomainObject;
+import no.nav.dokarkiv.core.domain.AbstractPersistentVersionedDomainObject;
 import no.nav.dokarkiv.core.domain.codes.AvleveringStatusCode;
 
 import java.util.HashSet;
@@ -33,7 +33,7 @@ import static jakarta.persistence.CascadeType.REMOVE;
 @NoArgsConstructor
 @Builder(toBuilder = true)
 @Table(name = "T_AVLEVERING")
-public class Avlevering extends AbstractPersistentDomainObject {
+public class Avlevering extends AbstractPersistentVersionedDomainObject {
 
 	private static final String AVLEVERING_SEQ_GENERATOR = "AVLEVERING_SEQ_GENERATOR";
 
@@ -43,7 +43,7 @@ public class Avlevering extends AbstractPersistentDomainObject {
 			generator = AVLEVERING_SEQ_GENERATOR
 	)
 	@SequenceGenerator(name = AVLEVERING_SEQ_GENERATOR,
-			sequenceName = "T_AVLEVERING_SEQ"
+			sequenceName = "T_AVLEVERING_SEQ", allocationSize = 1
 	)
 	@Column(name = "avlevering_id", nullable = false)
 	private Long avleveringId;
