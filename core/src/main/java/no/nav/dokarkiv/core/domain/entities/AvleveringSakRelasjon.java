@@ -54,11 +54,4 @@ public class AvleveringSakRelasjon extends AbstractPersistentDomainObject {
 	public int hashCode() {
 		return Objects.hash(getClass().hashCode());
 	}
-
-	public AvleveringSakRelasjon(Sak sak, Avlevering avlevering) {
-		this.sak = sak;
-		this.avlevering = avlevering;
-		this.avleveringSakRelId =
-				new AvleveringSakRelasjonId(sak.getSakId(), avlevering.getAvleveringId());
-	}
 }
