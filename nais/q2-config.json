@@ -774,6 +774,11 @@
       "cluster": "dev-gcp"
     },
     {
+      "app": "unntaksvurdering",
+      "namespace": "aap",
+      "cluster": "dev-gcp"
+    },
+    {
       "app": "orkivar",
       "namespace": "dab",
       "cluster": "dev-gcp"
