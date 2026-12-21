@@ -57,5 +57,7 @@ public enum Fagsaksystem {
     /// Grunnstønad og hjelpestønad
     GRUNN_OG_HJELP,
     /// Fagsystem for saksbehandling av frivillig yrkesskadetrygd og sykepengeforsikring (forsikringer)
-    FORTUNA
+    FORTUNA,
+    // Fagsystem for hjelpemidler og helsetjenester for Velferdsavdelingen i NAV. Hører til kapittel 10-7
+    TISJU
 }
