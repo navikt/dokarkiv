@@ -72,6 +72,7 @@ public class Sak {
 					* SPEIL
 					* GRUNN_OG_HJELP
 					* FORTUNA
+					* TISJU
 
 					Skal kun settes dersom sakstype = FAGSAK.
 					""",
