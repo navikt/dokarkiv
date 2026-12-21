@@ -67,7 +67,7 @@ public class AvsluttSakRequest {
 					* SPEIL
 					* GRUNN_OG_HJELP
 					* FORTUNA
-
+					* TISJU
 					Skal kun settes dersom sakstype = FAGSAK.
 					""",
 			example = "AO01", requiredMode = REQUIRED
