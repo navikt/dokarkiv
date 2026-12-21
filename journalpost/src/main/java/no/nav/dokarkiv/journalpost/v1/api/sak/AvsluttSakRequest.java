@@ -60,8 +60,6 @@ public class AvsluttSakRequest {
 					* TILTAKSPENGER
 					* TILTAKSADMINISTRASJON
 					* FIA
-					* HELT
-					* SUPERHELT
 					* UNG_SAK
 					* REMEDY
 					* EKSPERTBISTAND
