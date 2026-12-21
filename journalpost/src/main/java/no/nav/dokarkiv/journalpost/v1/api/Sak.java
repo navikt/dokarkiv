@@ -63,8 +63,6 @@ public class Sak {
 					* TILTAKSPENGER
 					* TILTAKSADMINISTRASJON
 					* FIA
-					* HELT
-					* SUPERHELT
 					* UNG_SAK
 					* REMEDY
 					* EKSPERTBISTAND

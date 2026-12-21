@@ -42,9 +42,11 @@ public enum Fagsaksystem {
     TILTAKSADMINISTRASJON,
     /// Inkluderende arbeidsliv
     FIA,
-    /// Fagsystem for ortopediske hjelpemidler
+    /// @deprecated 21.12.2026 Erstattes av TISJU  Fagsystem for ortopediske hjelpemidler
+    @Deprecated
     HELT,
-    /// Fagsystem for diverse hjelpemidler
+    /// @deprecated 21.12.2026 Erstattes av TISJU Fagsystem for diverse hjelpemidler
+    @Deprecated
     SUPERHELT,
     /// Fagsystem for å saksbehandling av ungdomsprogramytelsen
     UNG_SAK,
